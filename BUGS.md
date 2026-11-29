@@ -26,14 +26,22 @@ records the fix.
   Either the test or the assembler is out of date.
 - **Origin:** g6.
 
-## tb_fpu_sequencer reports failures but passes
+## FPU and micro-op sequencer testbenches fail their assertions
 
-- **Symptom:** `make unit-test MODULE=fpu_sequencer` prints `PASSED` although
-  tests 1-3 fail: "Timeout waiting for done", "Expected output = input_a,
-  got 0...", "Expected 0x30, got 0000", "Expected sum=55 (0x37), got 00".
-- **Cause:** the testbench asserts with `severity error`, which GHDL does not
-  stop on, so the run exits 0. Whether the sequencer or the testbench is
-  wrong is not yet known; `fpu_pipe` may have similar non-fatal errors.
+- **Symptom:** these unit testbenches fail `severity error` assertions and
+  are listed in `BROKEN_UNIT` (`tests/skip.mk`), so `make check` skips them
+  until fixed:
+  - `tb_fpu_sequencer`: tests 1-3 time out ("Timeout waiting for done",
+    "Expected output = input_a, got 0...", "Expected 0x30, got 0000",
+    "Expected sum=55 (0x37), got 00").
+  - `tb_fpu_pipe`: "Test 1: Expected 2.0, got 3FFF8000000000000000",
+    "Test 2: Expected TOP=1 after push, got 2", "Expected 1.0 ext80 at
+    ST(0), got 0", "Test 4: Expected ST(0)=ZERO after FXCH, got 1.0".
+  - `tb_uop_sequencer`: "Test 4 FAIL: Microcode escape not triggered",
+    "Test 6b FAIL: Expected 3 uops for large imm, got 1".
+- **Cause:** not yet known (RTL or testbench). They went unnoticed because
+  GHDL used to fail a run only on `severity failure`; rtl-build now also
+  fails on `severity error`.
 - **Origin:** g6.
 
 ## Standalone fpu_pipe unit test does not elaborate
