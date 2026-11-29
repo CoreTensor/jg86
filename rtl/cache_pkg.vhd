@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Cache Package
+-- jg86 CPU Cache Package
 -- VHDL-2008
 --
 -- Shared types and constants for D-cache and write buffer.

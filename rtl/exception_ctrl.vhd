@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Exception Controller
+-- jg86 Exception Controller
 -- VHDL-2008
 -- Priority encoder + latch for exception delivery
 

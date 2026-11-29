@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Page Walker Testbench
+-- jg86 Page Walker Testbench
 -- VHDL-2008
 
 library ieee;

@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 uop_core Integration Testbench (Phase 4)
+-- jg86 uop_core Integration Testbench (Phase 4)
 -- VHDL-2008
 --
 -- Tests the integrated uop translation and execution path:

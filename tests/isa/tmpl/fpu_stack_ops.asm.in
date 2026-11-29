@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: FPU stack arithmetic operations (pop variants)
+; jg86 CPU Test: FPU stack arithmetic operations (pop variants)
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; FADDP: Add and pop

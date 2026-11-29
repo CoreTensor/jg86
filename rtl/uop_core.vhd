@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Micro-Operation Core (Phase 4 Integration Shell)
+-- jg86 CPU Micro-Operation Core (Phase 4 Integration Shell)
 -- VHDL-2008
 --
 -- Integrates: uop_rom, uop_sequencer, uop_queue, uop_pipeline

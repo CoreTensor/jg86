@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Memory Alignment Unit
+-- jg86 Memory Alignment Unit
 -- VHDL-2008
 --
 -- Handles byte lane steering for writes and byte extraction for reads.

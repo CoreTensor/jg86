@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Micro-Operation Queue
+-- jg86 CPU Micro-Operation Queue
 -- 16-entry FIFO for µops between sequencer and pipeline
 -- VHDL-2008
 

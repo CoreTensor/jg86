@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Paging Types and Address Translation
+-- jg86 Paging Types and Address Translation
 -- VHDL-2008
 --
 -- Defines page table entry (PDE/PTE) record types and address translation

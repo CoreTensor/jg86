@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Translation Lookaside Buffer (TLB)
+-- jg86 Translation Lookaside Buffer (TLB)
 -- VHDL-2008
 --
 -- Fully associative TLB with 16 entries for 4KB and 4MB pages.

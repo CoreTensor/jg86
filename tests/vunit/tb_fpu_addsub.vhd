@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Add/Sub/Cmp/FrndInt Pipelined Unit Testbench
+-- jg86 FPU Add/Sub/Cmp/FrndInt Pipelined Unit Testbench
 -- VHDL-2008
 -- Tests fpu_addsub entity (3-stage FSM, replaces ext80_add/sub/cmp/frndint)
 

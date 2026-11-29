@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Pipelined Add/Sub/Cmp/FrndInt Unit
+-- jg86 FPU Pipelined Add/Sub/Cmp/FrndInt Unit
 -- VHDL-2008
 -- Replaces combinational ext80_add/sub/cmp/frndint with 3-stage FSM.
 -- Matches fpu_mul/fpu_div/fpu_sqrt start/done/busy interface.

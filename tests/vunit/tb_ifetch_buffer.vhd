@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Instruction Fetch Buffer Testbench
+-- jg86 Instruction Fetch Buffer Testbench
 -- VHDL-2008
 
 library ieee;

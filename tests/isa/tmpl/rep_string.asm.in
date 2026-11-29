@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: REP string operations
+; jg86 CPU Test: REP string operations
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; Tests REP prefix with string instructions

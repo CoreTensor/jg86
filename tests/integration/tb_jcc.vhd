@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Jcc Integration Test
+-- jg86 Jcc Integration Test
 -- VHDL-2008
 -- Tests all 16 conditional jump opcodes end-to-end
 

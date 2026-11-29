@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Segment Register File
+-- jg86 Segment Register File
 -- VHDL-2008
 -- 6 segment registers (ES, CS, SS, DS, FS, GS) with hidden descriptor caches
 

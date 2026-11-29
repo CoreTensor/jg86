@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Core
+-- jg86 CPU Core
 -- VHDL-2008
 -- Integrates: regfile, ALU, decoder, executor, microcode ROM, fetch_ctrl, icache, ifetch_buffer
 -- Split architecture: decoder (front-end) + executor (back-end)

@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: INC/DEC operations
+; jg86 CPU Test: INC/DEC operations
 ; Tests INC/DEC r instructions and flag behavior
 ; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
 ;

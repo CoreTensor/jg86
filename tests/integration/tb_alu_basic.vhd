@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 ALU Basic Operations Integration Test
+-- jg86 ALU Basic Operations Integration Test
 -- VHDL-2008
 
 library ieee;

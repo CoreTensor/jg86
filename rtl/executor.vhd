@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Executor (Back-End) — System Coprocessor
+-- jg86 Executor (Back-End) — System Coprocessor
 -- VHDL-2008
 --
 -- Receives instructions from uop_core via exec_start/exec_done handshake.

@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 SMC Detector Testbench
+-- jg86 SMC Detector Testbench
 -- VHDL-2008
 --
 -- Tests SMC (Self-Modifying Code) detection logic for i686 compliance.

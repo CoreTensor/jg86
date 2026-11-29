@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 jg86 Sequential Integer Divide Unit
+-- jg86 Sequential Integer Divide Unit
 -- VHDL-2008
 -- Replaces combinational ALU_DIV/ALU_IDIV with iterative restoring division
 -- for gate reduction on ECP5. Uses 32-cycle division loop.

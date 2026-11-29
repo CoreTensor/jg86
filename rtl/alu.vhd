@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Arithmetic Logic Unit (wrapper)
+-- jg86 CPU Arithmetic Logic Unit (wrapper)
 -- VHDL-2008
 -- Instantiates alu_arith, alu_shift, alu_logic sub-entities
 -- Performs output mux + ZF/SF/PF computation

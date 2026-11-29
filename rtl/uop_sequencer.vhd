@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Micro-Operation Sequencer
+-- jg86 CPU Micro-Operation Sequencer
 -- Translates decoded x86 instructions to µop stream
 -- VHDL-2008
 

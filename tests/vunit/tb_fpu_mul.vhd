@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Pipelined Multiply Unit Testbench
+-- jg86 FPU Pipelined Multiply Unit Testbench
 -- VHDL-2008
 -- Tests fpu_mul entity against known expected values.
 

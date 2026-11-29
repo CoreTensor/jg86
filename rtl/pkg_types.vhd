@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Type Definitions
+-- jg86 CPU Type Definitions
 -- VHDL-2008
 
 library ieee;
@@ -585,7 +585,7 @@ package pkg_types is
     constant CPUID_FEAT_SSE2  : word_t := x"04000000";  -- Bit 26: SSE2 extensions
     constant CPUID_FEAT_HTT   : word_t := x"10000000";  -- Bit 28: Hyper-Threading Technology
 
-    -- G6 CPU advertised features (EDX) - Pentium II baseline
+    -- jg86 CPU advertised features (EDX) - Pentium II baseline
     -- 0x0008B9FD = FPU, DE, PSE, TSC, MSR, PAE, MCE, CX8, SEP, MTRR, PGE, CMOV, CLFSH
     constant CPUID_FEATURES   : word_t := x"0008B9FD";
 

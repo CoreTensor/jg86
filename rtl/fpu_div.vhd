@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Iterative Division Unit
+-- jg86 FPU Iterative Division Unit
 -- VHDL-2008
 -- Replaces combinational ext80_div with clocked iterative divider.
 -- 66-iteration restoring division for 80-bit extended precision.

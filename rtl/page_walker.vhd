@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Page Table Walker
+-- jg86 Page Table Walker
 -- VHDL-2008
 --
 -- 2-level page table walker for 32-bit x86 paging (4KB and 4MB pages).

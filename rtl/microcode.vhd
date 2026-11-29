@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Microcode ROM
+-- jg86 Microcode ROM
 -- VHDL-2008
 -- 2048 x 64-bit horizontal microcode
 

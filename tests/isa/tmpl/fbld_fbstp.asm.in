@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: FBLD/FBSTP (FPU BCD load/store)
+; jg86 CPU Test: FBLD/FBSTP (FPU BCD load/store)
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; FBLD m80bcd (DF /4): Load 80-bit packed BCD onto FPU stack

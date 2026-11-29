@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 TLB Arbiter
+-- jg86 TLB Arbiter
 -- VHDL-2008
 --
 -- Arbitrates between I-TLB and D-TLB miss requests to the shared page walker.

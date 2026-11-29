@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-QEMU Runner for G6 CPU Difftest
+QEMU Runner for jg86 CPU Difftest
 Runs QEMU i386 and captures final CPU state
 """
 
@@ -168,7 +168,7 @@ def run_qemu(test_bin: Path, timeout_seconds: int = 5, protected_mode: bool = Fa
         ]
 
         if protected_mode:
-            cmd[cmd.index("-cpu") + 1] = "pentium2,vendor=G6x86CPUFPGA,model-id=G6x86CPUFPGA"
+            cmd[cmd.index("-cpu") + 1] = "pentium2,vendor=CoreTensor86,model-id=CoreTensor86"
 
         # Load test binary at address 0 for all modes
         cmd.extend(["-device", f"loader,file={test_bin},addr=0x0,force-raw=on"])

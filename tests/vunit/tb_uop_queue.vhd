@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Micro-Operation Queue Testbench
+-- jg86 CPU Micro-Operation Queue Testbench
 -- VHDL-2008
 
 library ieee;

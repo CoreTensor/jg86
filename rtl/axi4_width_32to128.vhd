@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 AXI4 Width Converter (32-bit → 128-bit)
+-- jg86 AXI4 Width Converter (32-bit → 128-bit)
 -- VHDL-2008
 --
 -- Upsizes i686's 32-bit AXI4 data interface to 128-bit crossbar interface.

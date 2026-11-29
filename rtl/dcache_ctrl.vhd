@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU D-Cache Controller
+-- jg86 CPU D-Cache Controller
 -- VHDL-2008
 --
 -- Handles D-cache lookups, miss handling, and refill coordination.

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-G6 Opcode Coverage Matrix
+jg86 Opcode Coverage Matrix
 
 Reads rtl/isadata.toml and prints 16x16 grids showing:
   1. One-byte opcodes (0x00-0xFF)

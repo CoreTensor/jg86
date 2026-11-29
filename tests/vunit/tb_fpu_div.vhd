@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Iterative Division Unit Testbench
+-- jg86 FPU Iterative Division Unit Testbench
 -- VHDL-2008
 -- Tests fpu_div entity against known expected values.
 

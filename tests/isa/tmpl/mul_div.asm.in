@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: MUL/IMUL/DIV/IDIV validation
+; jg86 CPU Test: MUL/IMUL/DIV/IDIV validation
 ; Tests unsigned and signed multiply/divide operations
 ; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
 ;

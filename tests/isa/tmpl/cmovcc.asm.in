@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: CMOVcc (conditional move) validation
+; jg86 CPU Test: CMOVcc (conditional move) validation
 ; Tests all 16 conditional move opcodes with proper flag states
 ; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
 ;

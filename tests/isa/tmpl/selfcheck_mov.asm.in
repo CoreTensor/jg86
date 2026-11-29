@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Self-Checking Test: MOV
+; jg86 CPU Self-Checking Test: MOV
 ; Verifies MOV instruction correctness with self-check
 ; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
 ;

@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: INT/INT3/IRET instructions
+; jg86 CPU Test: INT/INT3/IRET instructions
 ; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
 ;
 ; Note: These tests require IDT setup for interrupt handling

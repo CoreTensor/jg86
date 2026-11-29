@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 D-Cache Controller Testbench
+-- jg86 D-Cache Controller Testbench
 -- VHDL-2008
 --
 -- Tests dcache_ctrl with emphasis on store-to-load forwarding.

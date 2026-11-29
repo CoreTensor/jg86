@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Register File
+-- jg86 CPU Register File
 -- VHDL-2008
 -- 8 GPRs (EAX-EDI), EIP, EFLAGS
 -- 2 read ports, 1 write port (synchronous)

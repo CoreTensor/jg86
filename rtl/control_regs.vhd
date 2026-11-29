@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Control Registers (CR0, CR2, CR3, CR4)
+-- jg86 Control Registers (CR0, CR2, CR3, CR4)
 -- VHDL-2008
 --
 -- Implements the x86 control registers for protected mode and paging.

@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 ALU Logic/Bit/Division Sub-entity
+-- jg86 ALU Logic/Bit/Division Sub-entity
 -- VHDL-2008
 -- Ops: AND, OR, XOR, NOT, TEST, BSF, BSR, BSWAP, CBW, CWD, MUL, IMUL, DIV, IDIV
 

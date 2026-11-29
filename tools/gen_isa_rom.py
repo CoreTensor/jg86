@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-G6 ISA ROM Generator
+jg86 ISA ROM Generator
 
 Reads rtl/isadata.toml and generates:
   1. rtl/decode_rom.vhd  - 512x43b instruction decode ROM
@@ -595,7 +595,7 @@ def generate_decode_rom_vhdl(entries, out_path):
     rom32_lines = gen_init_function(entries, False, addr_map_32)
 
     lines = []
-    lines.append("-- G6 CPU Decode ROM - Unified 16/32-bit Mode")
+    lines.append("-- jg86 CPU Decode ROM - Unified 16/32-bit Mode")
     lines.append("-- GENERATED FILE - DO NOT EDIT")
     lines.append("-- Source: rtl/isadata.toml")
     lines.append("-- Generator: tools/gen_isa_rom.py")
@@ -758,7 +758,7 @@ def gen_uop_rom_entry(entry, addr, opcode_reg_idx=None):
 def generate_uop_rom_vhdl(entries, out_path):
     """Generate the complete uop_rom.vhd file."""
     lines = []
-    lines.append("-- G6 CPU Micro-Operation Translation ROM")
+    lines.append("-- jg86 CPU Micro-Operation Translation ROM")
     lines.append("-- GENERATED FILE - DO NOT EDIT")
     lines.append("-- Source: rtl/isadata.toml")
     lines.append("-- Generator: tools/gen_isa_rom.py")

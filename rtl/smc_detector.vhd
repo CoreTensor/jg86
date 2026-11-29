@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Self-Modifying Code (SMC) Detector
+-- jg86 Self-Modifying Code (SMC) Detector
 -- VHDL-2008
 --
 -- Detects when stores hit prefetched instruction addresses (i686 compliance).

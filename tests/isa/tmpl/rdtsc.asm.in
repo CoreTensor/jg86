@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: RDTSC - Read Time Stamp Counter
+; jg86 CPU Test: RDTSC - Read Time Stamp Counter
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; RDTSC returns 64-bit TSC in EDX:EAX.

@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 ext80 Helper Functions Testbench
+-- jg86 ext80 Helper Functions Testbench
 -- VHDL-2008
 -- Tests: ext80_unpack, ext80_classify, ext80_pack, ext80_negate, ext80_abs
 

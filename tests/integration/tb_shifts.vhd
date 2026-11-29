@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Shift Operations Integration Test
+-- jg86 Shift Operations Integration Test
 -- VHDL-2008
 
 library ieee;

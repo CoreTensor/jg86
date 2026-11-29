@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Memory Alignment Controller
+-- jg86 Memory Alignment Controller
 -- VHDL-2008
 --
 -- Centralized FSM for handling unaligned memory accesses that cross dword

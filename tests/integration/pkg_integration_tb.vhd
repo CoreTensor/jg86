@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Integration Test Infrastructure
+-- jg86 Integration Test Infrastructure
 -- VHDL-2008
 -- Shared types, constants, and procedures for integration tests
 

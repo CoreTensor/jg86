@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 PUSH/POP Integration Test
+-- jg86 PUSH/POP Integration Test
 -- VHDL-2008
 -- Tests PUSH and POP instructions end-to-end in real mode (16-bit)
 --

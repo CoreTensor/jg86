@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Decoded Instruction FIFO
+-- jg86 Decoded Instruction FIFO
 -- VHDL-2008
 --
 -- 2-entry FIFO for decoded instructions between front-end and back-end.

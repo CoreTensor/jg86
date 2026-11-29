@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: CBW/CWDE/CWD/CDQ sign extension
+; jg86 CPU Test: CBW/CWDE/CWD/CDQ sign extension
 ; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
 ;
 ; CBW: Sign-extend AL to AX

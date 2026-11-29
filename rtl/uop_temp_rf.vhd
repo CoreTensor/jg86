@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Micro-Operation Temporary Register File
+-- jg86 CPU Micro-Operation Temporary Register File
 -- VHDL-2008
 -- 8 temporary registers (t0-t7), 2 read ports, 2 write ports
 

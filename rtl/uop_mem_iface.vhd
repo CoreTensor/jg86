@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Memory Interface (AXI4 request generation)
+-- jg86 CPU Memory Interface (AXI4 request generation)
 -- VHDL-2008
 -- Extracted from uop_pipeline.vhd axi_gen process
 

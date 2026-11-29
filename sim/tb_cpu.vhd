@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Full System Testbench
+-- jg86 CPU Full System Testbench
 -- VHDL-2008
 -- Integrates CPU core with BRAM for testing
 -- Supports loading test programs from hex files via generic parameter

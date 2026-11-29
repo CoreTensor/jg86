@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: SIB (Scale-Index-Base) addressing modes
+; jg86 CPU Test: SIB (Scale-Index-Base) addressing modes
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; Tests complex 32-bit addressing patterns via LEA instruction.

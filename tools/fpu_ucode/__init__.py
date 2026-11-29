@@ -5,7 +5,7 @@
 FPU Microcode Tools
 
 Table-driven assembler, disassembler, and VHDL generator
-for the G6 FPU microsequencer.
+for the jg86 FPU microsequencer.
 """
 
 __version__ = "1.0.0"

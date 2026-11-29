@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-G6 Decode ROM Validation Script
+jg86 Decode ROM Validation Script
 
 Validates isadata.toml against the generated decode_rom.vhd for opcode coverage.
 Catches missing ROM entries that cause silent catastrophic decode failures.
