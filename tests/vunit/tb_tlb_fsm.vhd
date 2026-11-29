@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 TLB FSM Testbench
+-- jg86 TLB FSM Testbench
 -- VHDL-2008
 --
 -- Tests the tlb_fsm entity in isolation for both IS_INSTRUCTION=false (D-TLB)

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-G6 ISA Coverage Tracking Tool
+jg86 ISA Coverage Tracking Tool
 
 Analyzes test coverage for i686 instructions across all test modes.
 Parses isadata.toml and scans test directories to report coverage gaps.
@@ -354,7 +354,7 @@ def generate_report(instructions, coverage, verbose=False):
     overall_pct = total_tests / total_possible * 100 if total_possible > 0 else 0
 
     # Print report
-    print(f"{Colors.BOLD}G6 ISA Coverage Report{Colors.RESET}")
+    print(f"{Colors.BOLD}jg86 ISA Coverage Report{Colors.RESET}")
     print("=" * 60)
     print()
 
@@ -454,7 +454,7 @@ def generate_json_report(instructions, coverage):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='G6 ISA Coverage Tracking Tool')
+    parser = argparse.ArgumentParser(description='jg86 ISA Coverage Tracking Tool')
     parser.add_argument('--json', action='store_true', help='Output JSON report')
     parser.add_argument('--json-file', type=str, help='Write JSON report to file')
     parser.add_argument('--min-coverage', type=float, default=0,

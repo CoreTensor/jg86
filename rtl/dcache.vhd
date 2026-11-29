@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU D-Cache
+-- jg86 CPU D-Cache
 -- VHDL-2008
 --
 -- 4KB 2-way set-associative data cache

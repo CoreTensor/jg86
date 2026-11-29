@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Frontend Package
+-- jg86 CPU Frontend Package
 -- VHDL-2008
 --
 -- Types and constants for the front-end (fetch/decode) pipeline stage.

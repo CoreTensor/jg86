@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 uop_pipeline Testbench (Phase 2 Skeleton Verification)
+-- jg86 uop_pipeline Testbench (Phase 2 Skeleton Verification)
 -- VHDL-2008
 -- Updated for AXI4 memory interface
 

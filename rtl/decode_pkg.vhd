@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Decode ROM Package
+-- jg86 CPU Decode ROM Package
 -- VHDL-2008
 -- Types, constants, and encode functions for decode ROM
 

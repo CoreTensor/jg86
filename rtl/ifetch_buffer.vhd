@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Instruction Fetch Buffer
+-- jg86 Instruction Fetch Buffer
 -- VHDL-2008
 --
 -- 32-byte circular stream buffer for instruction fetch.

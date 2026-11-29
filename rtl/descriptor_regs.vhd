@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Descriptor Table Registers (GDTR, IDTR, LDTR, TR)
+-- jg86 Descriptor Table Registers (GDTR, IDTR, LDTR, TR)
 -- VHDL-2008
 --
 -- Implements the x86 descriptor table registers for protected mode.

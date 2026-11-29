@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: INVD (Invalidate Internal Caches)
+; jg86 CPU Test: INVD (Invalidate Internal Caches)
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; INVD invalidates internal caches without writeback

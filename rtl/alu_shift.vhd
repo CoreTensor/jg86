@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 ALU Shift/Rotate Sub-entity
+-- jg86 ALU Shift/Rotate Sub-entity
 -- VHDL-2008
 -- Ops: SHL, SHR, SAR, ROL, ROR, RCL, RCR, SHLD, SHRD
 

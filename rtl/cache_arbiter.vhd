@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Cache Arbiter
+-- jg86 CPU Cache Arbiter
 -- VHDL-2008
 --
 -- Unified memory arbiter handling:

@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: VERR/VERW (Verify Segment Readable/Writable)
+; jg86 CPU Test: VERR/VERW (Verify Segment Readable/Writable)
 ; Template: mode-variant (generates 16/, 32/)
 ;
 ; VERR: Sets ZF=1 if segment is readable

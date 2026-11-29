@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 MOV CRx Integration Test
+-- jg86 MOV CRx Integration Test
 -- VHDL-2008
 -- Tests MOV r32, CRn and MOV CRn, r32 instructions end-to-end
 

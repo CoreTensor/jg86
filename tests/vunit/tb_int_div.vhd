@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 jg86 Sequential Integer Divide Unit Testbench
+-- jg86 Sequential Integer Divide Unit Testbench
 -- VHDL-2008
 -- Tests jg86_div entity for unsigned (DIV) and signed (IDIV) division.
 

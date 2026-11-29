@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 LGDT Integration Test
+-- jg86 LGDT Integration Test
 -- VHDL-2008
 -- Tests LGDT instruction end-to-end
 

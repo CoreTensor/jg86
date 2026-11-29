@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Micro-Operation Pipeline (Phase 2 Skeleton)
+-- jg86 CPU Micro-Operation Pipeline (Phase 2 Skeleton)
 -- VHDL-2008
 
 library ieee;

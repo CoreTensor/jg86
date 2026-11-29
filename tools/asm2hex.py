@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-Convert x86 assembly to hex test files for G6 CPU testbench.
+Convert x86 assembly to hex test files for jg86 CPU testbench.
 Parses assembly files and generates machine code.
 
 Since nasm may not be available, this uses a simple built-in assembler
@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 class SimpleX86Assembler:
-    """Minimal x86 assembler for G6 CPU tests"""
+    """Minimal x86 assembler for jg86 CPU tests"""
 
     # Register encodings
     REGS32 = {'eax': 0, 'ecx': 1, 'edx': 2, 'ebx': 3, 'esp': 4, 'ebp': 5, 'esi': 6, 'edi': 7}

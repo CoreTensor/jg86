@@ -33,3 +33,6 @@ tests/isa/32-16/*.asm
 psl_report*.json
 .lib/
 fpga/ecp5/jg86_boot_rom_synth.vhd
+
+# Executables elaborated by the GHDL LLVM backend (make coverage)
+/tb_cpu_i686

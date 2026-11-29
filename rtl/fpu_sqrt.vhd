@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Iterative Square Root Unit
+-- jg86 FPU Iterative Square Root Unit
 -- VHDL-2008
 -- Replaces combinational ext80_sqrt with clocked iterative unit.
 -- 67-iteration digit-by-digit (restoring) algorithm for 80-bit extended precision.

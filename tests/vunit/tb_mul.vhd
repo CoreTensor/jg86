@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 jg86 Registered Integer Multiply Unit Testbench
+-- jg86 Registered Integer Multiply Unit Testbench
 -- VHDL-2008
 -- Tests jg86_mul entity for unsigned (MUL) and signed (IMUL) multiply.
 

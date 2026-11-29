@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 CPU Write Buffer
+-- jg86 CPU Write Buffer
 -- VHDL-2008
 --
 -- 4-entry write buffer with coalescing and store-to-load forwarding.

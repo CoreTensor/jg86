@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: BSF/BSR/BSWAP validation
+; jg86 CPU Test: BSF/BSR/BSWAP validation
 ; Tests bit scan and byte swap instructions
 ; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
 ;

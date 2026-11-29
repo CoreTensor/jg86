@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 ALU Arithmetic Sub-entity
+-- jg86 ALU Arithmetic Sub-entity
 -- VHDL-2008
 -- Ops: NOP, ADD, ADC, SUB, SBB, CMP, NEG, INC, DEC
 

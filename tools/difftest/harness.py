@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-G6 CPU Differential Test Harness
+jg86 CPU Differential Test Harness
 Compares RTL simulation against QEMU reference
 
 Modes:
@@ -400,13 +400,13 @@ def get_test_specific_ignores(test_name):
     # Also ignore PF/AF which depend on TSC-based arithmetic results
     if test_name == 'rdtsc':
         return ['eax', 'edx', 'esi'], ['pf', 'af']
-    # mov_cr: G6 correctly clears CR3 reserved bits per Intel spec
+    # mov_cr: jg86 correctly clears CR3 reserved bits per Intel spec
     # QEMU doesn't clear them, so ignore ECX (which holds CR3 read-back)
     if test_name == 'mov_cr':
         return ['ecx'], []
-    # cpuid: G6 advertises different feature flags than QEMU's pentium2 defaults
-    # EDX: G6 has MCE/MTRR/CMOV; QEMU has PSE-36/DS
-    # ECX: G6 reports 0 (Pentium II era); QEMU reports SSE3/DTES64/MONITOR/SSSE3
+    # cpuid: jg86 advertises different feature flags than QEMU's pentium2 defaults
+    # EDX: jg86 has MCE/MTRR/CMOV; QEMU has PSE-36/DS
+    # ECX: jg86 reports 0 (Pentium II era); QEMU reports SSE3/DTES64/MONITOR/SSSE3
     if test_name == 'cpuid':
         return ['ecx', 'edx'], []
     return [], []
@@ -499,7 +499,7 @@ def run_test_with_qemu(test_name, cycles, project_root, mode="16", ignore_regs=N
 def main():
     global VERBOSE
 
-    parser = argparse.ArgumentParser(description='G6 CPU Differential Test Harness')
+    parser = argparse.ArgumentParser(description='jg86 CPU Differential Test Harness')
     parser.add_argument('--test', '-t', required=True, help='Test name (without .asm extension)')
     parser.add_argument('--mode', '-m', type=str, choices=['16', '16-32', '32', '32-16'], default='16',
                         help='CPU mode: 16 (real mode), 16-32 (real mode with 32-bit ops), 32 (protected mode), 32-16 (protected mode with 16-bit ops)')

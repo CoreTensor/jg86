@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Fetch Controller
+-- jg86 Fetch Controller
 -- VHDL-2008
 --
 -- Manages instruction fetch from I-cache to ifetch_buffer.

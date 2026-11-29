@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: FPU miscellaneous instructions
+; jg86 CPU Test: FPU miscellaneous instructions
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; FLD1: Load +1.0

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 #
 """
-State Comparison for G6 CPU Difftest
+State Comparison for jg86 CPU Difftest
 Compares QEMU reference state against RTL simulation state
 """
 

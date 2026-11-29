@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Arithmetic Logic Unit
+-- jg86 FPU Arithmetic Logic Unit
 -- VHDL-2008
 --
 -- Combinational FPU ALU for trivial single-cycle operations only.

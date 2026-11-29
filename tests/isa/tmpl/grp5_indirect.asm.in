@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: GROUP5 indirect CALL/JMP/PUSH (FF /2, /4, /6)
+; jg86 CPU Test: GROUP5 indirect CALL/JMP/PUSH (FF /2, /4, /6)
 ; Tests indirect call, indirect jump, and push r/m via group 5 encoding
 ; Template: opsize-variant (generates 16/, 16-32/, 32/)
 ;

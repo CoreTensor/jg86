@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Debug Registers (DR0-DR3, DR6, DR7)
+-- jg86 Debug Registers (DR0-DR3, DR6, DR7)
 -- VHDL-2008
 --
 -- Implements the x86 debug registers for hardware breakpoints.

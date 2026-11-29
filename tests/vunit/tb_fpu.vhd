@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 FPU Testbench
+-- jg86 FPU Testbench
 -- VHDL-2008
 -- Tests FPU register file, stack operations, and control/status words
 

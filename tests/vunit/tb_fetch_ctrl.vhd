@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Fetch Controller Testbench
+-- jg86 Fetch Controller Testbench
 -- VHDL-2008
 
 library ieee;

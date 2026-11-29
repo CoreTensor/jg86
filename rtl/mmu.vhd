@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Memory Management Unit (MMU)
+-- jg86 Memory Management Unit (MMU)
 -- VHDL-2008
 --
 -- Split TLB architecture with separate I-TLB (32 entries) and D-TLB (32 entries)

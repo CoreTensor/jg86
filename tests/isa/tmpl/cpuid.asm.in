@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 CPU Test: CPUID instruction
+; jg86 CPU Test: CPUID instruction
 ; Template: opsize-invariant (generates 16/, 32/ only)
 ;
 ; CPUID: CPU identification
@@ -19,7 +19,7 @@
 @IF16@    cpuid
 @IF16@    ; EAX = max function supported
 @IF16@    ; EBX:EDX:ECX = vendor string "GenuineIntel" or similar
-@IF16@    ; For G6: might return "G6CPU" or synthetic vendor
+@IF16@    ; jg86 returns the vendor string "GenuineOSSJG" (rtl/pkg_types.vhd)
 @IF16@    ; Just verify EAX is non-zero (max leaf >= 1)
 @IF16@    cmp eax, 0
 @IF32@    mov eax, 0

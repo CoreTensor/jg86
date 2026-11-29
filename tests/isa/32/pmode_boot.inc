@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 ; SPDX-License-Identifier: CERN-OHL-S-2.0
 ;
-; G6 Protected Mode Bootstrap for 32-bit Tests
+; jg86 Protected Mode Bootstrap for 32-bit Tests
 ; Include this at the start of 32-bit test templates.
 ;
 ; After bootstrap completes:

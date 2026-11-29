@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Register File Testbench
+-- jg86 Register File Testbench
 -- VHDL-2008
 
 library ieee;

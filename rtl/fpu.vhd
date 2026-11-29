@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 x87 FPU (Minimal for Linux)
+-- jg86 x87 FPU (Minimal for Linux)
 -- VHDL-2008
 --
 -- Implements minimal x87 FPU state for Linux context switching:

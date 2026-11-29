@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Instruction Cache
+-- jg86 Instruction Cache
 -- VHDL-2008
 --
 -- 4KB 2-way set-associative instruction cache with 32B lines.

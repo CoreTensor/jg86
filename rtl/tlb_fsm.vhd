@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 TLB FSM (shared between D-TLB and I-TLB)
+-- jg86 TLB FSM (shared between D-TLB and I-TLB)
 -- VHDL-2008
 --
 -- Parameterized TLB translation FSM. Instantiated twice in mmu.vhd:

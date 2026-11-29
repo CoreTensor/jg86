@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- G6 Exception Controller Test Bench
+-- jg86 Exception Controller Test Bench
 -- VHDL-2008
 
 library ieee;
