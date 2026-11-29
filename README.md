@@ -81,11 +81,10 @@ Docker image provides).
 
 - Simulation: `make check` passes lint, 41 unit and 14 integration
   testbenches, 286 difftests against QEMU across the four modes, the fast
-  gate and the PSL run. Some unit testbenches (`fpu_pipe`, `fpu_sequencer`)
-  print non-fatal assertion errors (severity error) while still passing;
-  inherited from g6.
+  gate and the PSL run.
 - FPGA: ECP5 top with BRAM boot ROM (see `fpga/ecp5/`).
 - Not silicon-validated.
+- Known bugs: [BUGS.md](BUGS.md).
 
 ## License
 
