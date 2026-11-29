@@ -3,7 +3,7 @@
 --
 -- jg86 Microcode ROM
 -- VHDL-2008
--- 2048 x 64-bit horizontal microcode
+-- 2048 x 48-bit horizontal microcode
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -16,7 +16,7 @@ entity microcode_rom is
     port (
         clk     : in  std_logic;
         addr    : in  ucode_addr_t;  -- 11-bit address (2048 entries)
-        data    : out uinstr_t       -- 64-bit microinstruction
+        data    : out uinstr_t       -- 48-bit microinstruction
     );
 end entity microcode_rom;
 

@@ -4,7 +4,7 @@
 -- jg86 CPU Register File
 -- VHDL-2008
 -- 8 GPRs (EAX-EDI), EIP, EFLAGS
--- 2 read ports, 1 write port (synchronous)
+-- 2 asynchronous read ports, 2 synchronous write ports (wr2 wins on same-register conflict)
 
 library ieee;
 use ieee.std_logic_1164.all;

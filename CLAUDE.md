@@ -8,7 +8,7 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
 ## Project Overview
 
 jg86: i686-compatible CPU (microcoded, x87 FPU, MMU, caches, AXI4). See
-README.md and docs/architecture.md.
+README.md and DESIGN.md.
 
 **Language constraint:** VHDL-2008 only. No Verilog, SystemVerilog, or Migen
 (Verilog only for the ECP5 PLL wrapper).
@@ -50,6 +50,8 @@ FFs, BRAMs, the bitstream path and its SHA256.
 
 ## Policies
 
+- Known bugs are listed in BUGS.md. Record a bug you find but do not fix
+  there; the commit that fixes a bug deletes its entry.
 - If the test is correct, fix the RTL.
 - Never commit code that breaks `make fast`; run `make check` before committing.
 - Edit `rtl/isadata.toml` / `tools/fpu_ucode`, never the generated ROM VHDL.

@@ -4,11 +4,11 @@
 -- jg86 Decoded Instruction FIFO
 -- VHDL-2008
 --
--- 2-entry FIFO for decoded instructions between front-end and back-end.
+-- Small FIFO (DEPTH entries) for decoded instructions between front-end and back-end.
 -- Each entry is ~280 bits (decoded_instr_t record).
 --
 -- Features:
---   - Generic depth (default 2)
+--   - Generic depth (default DECODED_FIFO_DEPTH = 4)
 --   - Write when not full, read when not empty
 --   - Flush on branch/exception
 --   - Flow-through when empty and simultaneous write/read
@@ -23,7 +23,7 @@ use work.frontend_pkg.all;
 
 entity decoded_fifo is
     generic (
-        DEPTH : natural := DECODED_FIFO_DEPTH  -- Default 2 entries
+        DEPTH : natural := DECODED_FIFO_DEPTH  -- Default 4 entries
     );
     port (
         clk             : in  std_logic;
