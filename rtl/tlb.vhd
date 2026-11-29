@@ -4,7 +4,7 @@
 -- jg86 Translation Lookaside Buffer (TLB)
 -- VHDL-2008
 --
--- Fully associative TLB with 16 entries for 4KB and 4MB pages.
+-- Fully associative TLB (NUM_ENTRIES, default 16; mmu uses 32) for 4KB and 4MB pages.
 -- Uses LRU-ish replacement (next-to-fill pointer).
 -- Supports:
 --   - lookup: Check if linear address has valid translation

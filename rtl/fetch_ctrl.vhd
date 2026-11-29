@@ -9,7 +9,7 @@
 -- Uses generation counter to discard stale responses after flush/redirect.
 --
 -- Address formation:
---   Real mode: linear = (CS << 4) + IP (20-bit wrap if A20 disabled)
+--   Real mode: linear = (CS << 4) + IP, 20-bit (A20 gating is applied in cpu_core)
 --   Protected mode: linear = CS.base + EIP
 --
 -- I-cache interface is synchronous:

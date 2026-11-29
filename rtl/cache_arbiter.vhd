@@ -12,8 +12,8 @@
 -- - Uncached executor accesses
 --
 -- Priority (high to low):
--- 1. Page walker (rare, must complete quickly)
--- 2. I-cache refill (fairness-limited)
+-- 1. Page walker (rare; yields to a pending refill after MAX_WALKER_BEATS grants)
+-- 2. I-cache refill
 -- 3. D-cache refill (data path critical)
 -- 4. Write buffer drain (background)
 -- 5. Uncached accesses (lowest priority)
