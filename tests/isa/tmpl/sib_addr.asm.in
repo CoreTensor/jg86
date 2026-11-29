@@ -1,0 +1,86 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: SIB (Scale-Index-Base) addressing modes
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests complex 32-bit addressing patterns via LEA instruction.
+; In 16-bit mode, 67h prefix enables 32-bit addressing.
+; In 32-bit mode, 32-bit addressing is default.
+;
+; Expected final state:
+;   EAX = 0x108 (result of LEA with SIB)
+;   EBX = 0x100 (base)
+;   ECX = 2 (index)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Setup base and index registers
+    mov ebx, 0x100          ; base address
+    mov ecx, 2              ; index (will be scaled)
+
+    ; =========================================
+    ; Test 1: LEA with [base + index*scale]
+    ; LEA EAX, [EBX + ECX*4]
+    ; Should compute: 0x100 + 2*4 = 0x108
+    ; =========================================
+@IF16@    ; 67 = address size override (32-bit addressing in 16-bit mode)
+@IF16@    ; 66 = operand size override (32-bit result)
+@IF16@    ; 8D = LEA
+@IF16@    ; 04 = ModR/M: mod=00, reg=000 (EAX), rm=100 (SIB follows)
+@IF16@    ; 8B = SIB: scale=10 (4), index=001 (ECX), base=011 (EBX)
+@IF16@    db 0x67, 0x66, 0x8D, 0x04, 0x8B
+@IF32@    ; In 32-bit mode: 8D 04 8B
+@IF32@    lea eax, [ebx + ecx*4]
+    ; EAX should now be 0x108
+
+    ; =========================================
+    ; Test 2: LEA with [base + index*1]
+    ; LEA EDX, [EBX + ECX*1]
+    ; Should compute: 0x100 + 2*1 = 0x102
+    ; =========================================
+@IF16@    ; SIB: scale=00 (1), index=001 (ECX), base=011 (EBX)
+@IF16@    db 0x67, 0x66, 0x8D, 0x14, 0x0B
+@IF32@    lea edx, [ebx + ecx*1]
+    ; EDX should now be 0x102
+
+    ; =========================================
+    ; Test 3: LEA with [base + index*2 + disp8]
+    ; LEA ESI, [EBX + ECX*2 + 4]
+    ; Should compute: 0x100 + 2*2 + 4 = 0x108
+    ; =========================================
+@IF16@    ; ModR/M: mod=01 (disp8), reg=110 (ESI), rm=100 (SIB)
+@IF16@    ; SIB: scale=01 (2), index=001 (ECX), base=011 (EBX)
+@IF16@    ; disp8 = 0x04
+@IF16@    db 0x67, 0x66, 0x8D, 0x74, 0x4B, 0x04
+@IF32@    lea esi, [ebx + ecx*2 + 4]
+    ; ESI should now be 0x108
+
+    ; =========================================
+    ; Test 4: LEA with [index*8] (no base, disp32)
+    ; LEA EDI, [ECX*8 + 0x100]
+    ; Should compute: 2*8 + 0x100 = 0x110
+    ; =========================================
+@IF16@    ; ModR/M: mod=00, reg=111 (EDI), rm=100 (SIB)
+@IF16@    ; SIB: scale=11 (8), index=001 (ECX), base=101 (disp32, no base)
+@IF16@    ; disp32 = 0x00000100
+@IF16@    db 0x67, 0x66, 0x8D, 0x3C, 0xCD, 0x00, 0x01, 0x00, 0x00
+@IF32@    lea edi, [ecx*8 + 0x100]
+    ; EDI should now be 0x110
+
+    ; =========================================
+    ; Test 5: LEA with [base] only (no index)
+    ; LEA EBP, [EBX]
+    ; SIB with index=100 (ESP) means no index
+    ; Should compute: 0x100
+    ; =========================================
+@IF16@    ; ModR/M: mod=00, reg=101 (EBP), rm=100 (SIB)
+@IF16@    ; SIB: scale=00, index=100 (none), base=011 (EBX)
+@IF16@    db 0x67, 0x66, 0x8D, 0x2C, 0x23
+@IF32@    ; Using SIB with no index: scale=0, index=ESP(none), base=EBX
+@IF32@    db 0x8D, 0x2C, 0x23          ; LEA EBP, [EBX] via SIB
+    ; EBP should now be 0x100
+
+    hlt

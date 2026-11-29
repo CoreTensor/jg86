@@ -1,0 +1,188 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: ENTER/LEAVE validation
+; Tests stack frame creation and destruction instructions
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; ENTER imm16, imm8: Create stack frame
+;   - Push EBP
+;   - Save ESP as frame pointer
+;   - Copy nested frame pointers (if level > 0)
+;   - Allocate local space (imm16 bytes)
+;
+; LEAVE: Destroy stack frame
+;   - MOV ESP, EBP
+;   - POP EBP
+;
+; Expected final state:
+;   EAX = 5 (all tests passed)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Initialize stack pointer for 16-bit mode (not initialized by default)
+@IF16@    mov sp, 0x1000
+
+@IF_OP16@    mov ax, 0               ; Test counter
+@IF_OP32@    mov eax, 0              ; Test counter
+
+    ; Save original ESP
+@IF_OP16@    mov si, sp
+@IF_OP32@    mov esi, esp
+
+    ; =========================================
+    ; Test 1: ENTER 0, 0 - Minimal frame (just push EBP)
+    ; =========================================
+@IF_OP16@    mov bp, 0xAAAA          ; Known value
+@IF32@@IF_OP32@    mov ebp, 0xAAAAAAAA     ; Known value
+@IF16@@IF_OP32@    mov ebp, 0x0000AAAA     ; Known value (upper zero for 16-bit stack addr)
+@IF_OP16@    o16 enter 0, 0          ; Push BP (2 bytes), SP -> BP, no local space
+@IF_OP32@    o32 enter 0, 0          ; Push EBP (4 bytes), ESP -> EBP, no local space
+    ; EBP should now equal original ESP - 2 (or -4 for 32-bit)
+    ; Stack: [old EBP]
+@IF_OP16@    mov bx, bp
+@IF_OP16@    add bx, 2               ; Adjust for pushed EBP
+@IF_OP16@    cmp bx, si              ; Compare with original SP
+@IF_OP32@    mov ebx, ebp
+@IF_OP32@    add ebx, 4              ; Adjust for pushed EBP
+@IF_OP32@    cmp ebx, esi            ; Compare with original ESP
+    jne test1_fail
+    ; Verify old EBP was saved
+@IF_OP16@    mov cx, [bp]            ; Should be 0xAAAA
+@IF_OP16@    cmp cx, 0xAAAA
+@IF32@@IF_OP32@    mov ecx, [ebp]          ; Should be 0xAAAAAAAA
+@IF32@@IF_OP32@    cmp ecx, 0xAAAAAAAA
+@IF16@@IF_OP32@    mov ecx, [ebp]          ; Should be 0x0000AAAA
+@IF16@@IF_OP32@    cmp ecx, 0x0000AAAA
+    jne test1_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+    jmp test1_cleanup
+test1_fail:
+    ; Failed
+test1_cleanup:
+@IF_OP16@    o16 leave               ; Restore BP and SP
+@IF_OP32@    o32 leave               ; Restore EBP and ESP
+
+    ; =========================================
+    ; Test 2: ENTER with local space
+    ; =========================================
+@IF_OP16@    mov bp, 0xBBBB
+@IF32@@IF_OP32@    mov ebp, 0xBBBBBBBB
+@IF16@@IF_OP32@    mov ebp, 0x0000BBBB
+@IF_OP16@    mov si, sp
+@IF_OP32@    mov esi, esp
+@IF_OP16@    o16 enter 16, 0         ; 16 bytes local space (2-byte push)
+@IF_OP32@    o32 enter 16, 0         ; 16 bytes local space (4-byte push)
+    ; ESP should be original - 2 (or 4) - 16
+@IF_OP16@    mov bx, si
+@IF_OP16@    sub bx, 18              ; 2 for EBP + 16 local
+@IF_OP16@    cmp sp, bx
+@IF_OP32@    mov ebx, esi
+@IF_OP32@    sub ebx, 20             ; 4 for EBP + 16 local
+@IF_OP32@    cmp esp, ebx
+    jne test2_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+    jmp test2_cleanup
+test2_fail:
+test2_cleanup:
+@IF_OP16@    o16 leave
+@IF_OP32@    o32 leave
+
+    ; =========================================
+    ; Test 3: LEAVE restores EBP correctly
+    ; =========================================
+@IF_OP16@    mov bp, 0x1234          ; Set known EBP
+@IF32@@IF_OP32@    mov ebp, 0x12345678     ; Set known EBP
+@IF16@@IF_OP32@    mov ebp, 0x00005678     ; Set known EBP (upper zero for 16-bit stack addr)
+@IF_OP16@    o16 enter 8, 0
+@IF_OP32@    o32 enter 8, 0
+    ; Use local space
+@IF_OP16@    mov word [bp-2], 0x5555
+@IF_OP32@    mov dword [ebp-4], 0x55555555
+@IF_OP16@    o16 leave
+@IF_OP32@    o32 leave
+    ; EBP should be restored to 0x1234/0x12345678
+@IF_OP16@    cmp bp, 0x1234
+@IF32@@IF_OP32@    cmp ebp, 0x12345678
+@IF16@@IF_OP32@    cmp ebp, 0x00005678
+    jne test3_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+    jmp test3_done
+test3_fail:
+test3_done:
+
+    ; =========================================
+    ; Test 4: ENTER/LEAVE with function call pattern
+    ; =========================================
+@IF_OP16@    mov bp, 0xDEAD
+@IF32@@IF_OP32@    mov ebp, 0xDEADBEEF
+@IF16@@IF_OP32@    mov ebp, 0x0000DEAD
+    ; Simulate function entry
+@IF_OP16@    o16 enter 32, 0         ; 32 bytes local space
+@IF_OP32@    o32 enter 32, 0         ; 32 bytes local space
+    ; Function body - use local vars
+@IF_OP16@    mov word [bp-2], 100
+@IF_OP16@    mov word [bp-4], 200
+@IF_OP16@    mov bx, [bp-2]
+@IF_OP16@    add bx, [bp-4]
+@IF_OP16@    cmp bx, 300
+@IF_OP32@    mov dword [ebp-4], 100
+@IF_OP32@    mov dword [ebp-8], 200
+@IF_OP32@    mov ebx, [ebp-4]
+@IF_OP32@    add ebx, [ebp-8]
+@IF_OP32@    cmp ebx, 300
+    jne test4_fail
+@IF_OP16@    o16 leave
+@IF_OP32@    o32 leave
+    ; Verify EBP restored
+@IF_OP16@    cmp bp, 0xDEAD
+@IF32@@IF_OP32@    cmp ebp, 0xDEADBEEF
+@IF16@@IF_OP32@    cmp ebp, 0x0000DEAD
+    jne test4_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+    jmp test4_done
+test4_fail:
+test4_done:
+
+    ; =========================================
+    ; Test 5: Multiple ENTER/LEAVE (nested)
+    ; =========================================
+@IF_OP16@    mov bp, 0xF00D
+@IF32@@IF_OP32@    mov ebp, 0xF00DBEEF
+@IF16@@IF_OP32@    mov ebp, 0x0000F00D
+@IF_OP16@    o16 enter 8, 0          ; Outer frame
+@IF_OP32@    o32 enter 8, 0          ; Outer frame
+@IF_OP16@    mov word [bp-2], 0x1111
+@IF_OP32@    mov dword [ebp-4], 0x11111111
+    ; Inner frame (simulating nested call)
+@IF_OP16@    o16 enter 8, 0
+@IF_OP32@    o32 enter 8, 0
+@IF_OP16@    mov word [bp-2], 0x2222
+@IF_OP32@    mov dword [ebp-4], 0x22222222
+@IF_OP16@    o16 leave               ; Exit inner
+@IF_OP32@    o32 leave               ; Exit inner
+    ; Check outer local still valid
+@IF_OP16@    cmp word [bp-2], 0x1111
+@IF_OP32@    cmp dword [ebp-4], 0x11111111
+    jne test5_fail
+@IF_OP16@    o16 leave               ; Exit outer
+@IF_OP32@    o32 leave               ; Exit outer
+    ; Check EBP fully restored
+@IF_OP16@    cmp bp, 0xF00D
+@IF32@@IF_OP32@    cmp ebp, 0xF00DBEEF
+@IF16@@IF_OP32@    cmp ebp, 0x0000F00D
+    jne test5_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+    jmp test5_done
+test5_fail:
+test5_done:
+
+    ; EAX should be 5 if all tests passed
+    hlt

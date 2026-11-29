@@ -1,0 +1,252 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CMOVcc (conditional move) validation
+; Tests all 16 conditional move opcodes with proper flag states
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; Strategy: Use CMP to set flags, then test each CMOVcc
+; Each successful CMOVcc increments a counter
+;
+; Expected final state:
+;   EAX = 16 (all 16 tests passed)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0               ; counter
+@IF_OP16@    mov cx, 1               ; constant 1 for add
+@IF_OP32@    mov eax, 0              ; counter
+@IF_OP32@    mov ecx, 1              ; constant 1 for add
+
+    ; Source for CMOVcc - always contains 1
+@IF_OP16@    mov si, 1
+@IF_OP32@    mov esi, 1
+
+    ; =========================================
+    ; Test 1: CMOVE/CMOVZ - Move if Zero Flag set
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    cmp bx, 5               ; ZF=1
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmove dx, si            ; DX = 1 if ZF
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    cmp ebx, 5              ; ZF=1
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmove edx, esi          ; EDX = 1 if ZF
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 2: CMOVNE/CMOVNZ - Move if Zero Flag clear
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    cmp bx, 3               ; ZF=0
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovne dx, si           ; DX = 1 if !ZF
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    cmp ebx, 3              ; ZF=0
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovne edx, esi         ; EDX = 1 if !ZF
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 3: CMOVB/CMOVC/CMOVNAE - Move if CF set (unsigned below)
+    ; =========================================
+@IF_OP16@    mov bx, 3
+@IF_OP16@    cmp bx, 5               ; CF=1
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovb dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 3
+@IF_OP32@    cmp ebx, 5              ; CF=1
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovb edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 4: CMOVAE/CMOVNB/CMOVNC - Move if CF clear (unsigned above/equal)
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    cmp bx, 3               ; CF=0
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovae dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    cmp ebx, 3              ; CF=0
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovae edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 5: CMOVBE/CMOVNA - Move if below or equal (CF=1 or ZF=1)
+    ; =========================================
+@IF_OP16@    mov bx, 3
+@IF_OP16@    cmp bx, 5               ; CF=1
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovbe dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 3
+@IF_OP32@    cmp ebx, 5              ; CF=1
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovbe edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 6: CMOVA/CMOVNBE - Move if above (CF=0 and ZF=0)
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    cmp bx, 3               ; CF=0, ZF=0
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmova dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    cmp ebx, 3              ; CF=0, ZF=0
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmova edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 7: CMOVS - Move if Sign Flag set (negative)
+    ; =========================================
+@IF_OP16@    mov bx, 3
+@IF_OP16@    cmp bx, 5               ; SF=1
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovs dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 3
+@IF_OP32@    cmp ebx, 5              ; SF=1
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovs edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 8: CMOVNS - Move if Sign Flag clear (positive)
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    cmp bx, 3               ; SF=0
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovns dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    cmp ebx, 3              ; SF=0
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovns edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 9: CMOVL/CMOVNGE - Move if less (signed: SF != OF)
+    ; =========================================
+@IF_OP16@    mov bx, 0xFFFD          ; -3
+@IF_OP16@    cmp bx, 5               ; -3 < 5
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovl dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, -3
+@IF_OP32@    cmp ebx, 5              ; -3 < 5
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovl edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 10: CMOVGE/CMOVNL - Move if greater or equal (signed: SF == OF)
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    cmp bx, 0xFFFD          ; 5 >= -3
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovge dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    cmp ebx, -3             ; 5 >= -3
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovge edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 11: CMOVLE/CMOVNG - Move if less or equal (ZF=1 or SF!=OF)
+    ; =========================================
+@IF_OP16@    mov bx, 3
+@IF_OP16@    cmp bx, 5               ; 3 <= 5
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovle dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 3
+@IF_OP32@    cmp ebx, 5              ; 3 <= 5
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovle edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 12: CMOVG/CMOVNLE - Move if greater (ZF=0 and SF==OF)
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    cmp bx, 3               ; 5 > 3
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovg dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    cmp ebx, 3              ; 5 > 3
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovg edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 13: CMOVO - Move if Overflow Flag set
+    ; =========================================
+@IF_OP16@    mov bx, 0x7FFF
+@IF_OP16@    add bx, 1               ; overflow
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovo dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 0x7FFFFFFF
+@IF_OP32@    add ebx, 1              ; overflow
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovo edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 14: CMOVNO - Move if Overflow Flag clear
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    add bx, 3               ; no overflow
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovno dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    add ebx, 3              ; no overflow
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovno edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 15: CMOVP/CMOVPE - Move if Parity Flag set (even)
+    ; =========================================
+@IF_OP16@    mov bx, 0
+@IF_OP16@    cmp bx, 0               ; PF=1 (even)
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovp dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 0
+@IF_OP32@    cmp ebx, 0              ; PF=1 (even)
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovp edx, esi
+@IF_OP32@    add eax, edx
+
+    ; =========================================
+    ; Test 16: CMOVNP/CMOVPO - Move if Parity Flag clear (odd)
+    ; =========================================
+@IF_OP16@    mov bx, 1
+@IF_OP16@    and bx, 1               ; PF=0 (odd)
+@IF_OP16@    mov dx, 0
+@IF_OP16@    cmovnp dx, si
+@IF_OP16@    add ax, dx
+@IF_OP32@    mov ebx, 1
+@IF_OP32@    and ebx, 1              ; PF=0 (odd)
+@IF_OP32@    mov edx, 0
+@IF_OP32@    cmovnp edx, esi
+@IF_OP32@    add eax, edx
+
+    ; EAX/AX should be 16 if all tests passed
+    hlt

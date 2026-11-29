@@ -1,0 +1,38 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: 8-bit ALU immediate operations (AL forms)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests ADD AL,imm8 (0x04), SUB AL,imm8 (0x2C), etc.
+; 8-bit operations are the same regardless of default operand size.
+;
+; Expected final state:
+;   EAX = 0x12340045 (AL=0x45 from XOR, upper bytes preserved)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Initialize EAX with a test pattern to verify byte merge
+    mov eax, 0x12340000     ; upper bytes = 0x1234
+
+    ; ADD AL, 10h (0x04): AL = 0x00 + 0x10 = 0x10
+    db 0x04, 0x10           ; ADD AL, imm8
+
+    ; OR AL, 0x20 (0x0C): AL = 0x10 | 0x20 = 0x30
+    db 0x0C, 0x20           ; OR AL, imm8
+
+    ; AND AL, 0x35 (0x24): AL = 0x30 & 0x35 = 0x30
+    db 0x24, 0x35           ; AND AL, imm8
+
+    ; SUB AL, 5 (0x2C): AL = 0x30 - 0x05 = 0x2B
+    db 0x2C, 0x05           ; SUB AL, imm8
+
+    ; XOR AL, 0x6E (0x34): AL = 0x2B ^ 0x6E = 0x45
+    db 0x34, 0x6E           ; XOR AL, imm8
+
+    ; CMP AL, 0x45 (0x3C): flags only, should set ZF=1
+    db 0x3C, 0x45           ; CMP AL, imm8
+
+    hlt

@@ -1,0 +1,57 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOV Sreg, r/m16 / MOV r/m16, Sreg
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests segment register load/store operations.
+; Segment registers are always 16-bit selectors.
+;
+; Expected final state:
+;   DS = 0x1234 (or appropriate selector)
+;   ES = 0x5678 (or appropriate selector)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Load DS with value from AX (real mode)
+@IF16@    mov ax, 0x1234
+@IF16@    mov ds, ax              ; DS = 0x1234
+@IF16@
+@IF16@    ; Load ES with different value
+@IF16@    mov ax, 0x5678
+@IF16@    mov es, ax              ; ES = 0x5678
+
+@IF32@    ; In protected mode, we need valid selectors
+@IF32@    ; Use the existing DS value and test MOV to ES
+@IF32@    mov ax, ds              ; Get current DS selector
+@IF32@    mov es, ax              ; Copy to ES
+@IF32@
+@IF32@    ; Test MOV from segment register
+@IF32@    mov ax, es              ; Read ES back
+@IF32@    mov bx, ds              ; Read DS
+@IF32@    cmp ax, bx              ; Should be equal
+@IF32@    jne fail
+
+    ; Note: MOV AX, DS (8C D8) tests reading segment registers
+    ; Test both directions of segment register MOV
+
+@IF16@    ; Read back segment register (real mode)
+@IF16@    mov bx, ds              ; BX = DS = 0x1234
+@IF16@    cmp bx, 0x1234
+@IF16@    jne fail
+@IF16@
+@IF16@    mov cx, es              ; CX = ES = 0x5678
+@IF16@    cmp cx, 0x5678
+@IF16@    jne fail
+
+    hlt
+
+@IF16@fail:
+@IF16@    mov ax, 0xDEAD
+@IF16@    hlt
+
+@IF32@fail:
+@IF32@    mov eax, 0xDEAD
+@IF32@    hlt

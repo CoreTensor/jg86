@@ -1,0 +1,69 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: POP ESP special case
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+; Tests that POP ESP loads the popped value, not ESP+4.
+; Bug: Both write ports update ESP, port 2 (ESP+4) overwrites port 1 (popped value)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize ESP to point to stack area
+@IF16@    mov esp, 0x1000
+
+@IF_OP16@    ; Push a known value that will become the new SP
+@IF_OP16@    mov ax, 0x2000
+@IF_OP16@    push ax                 ; Stack[0x0FFE] = 0x2000, SP = 0x0FFE
+@IF_OP16@
+@IF_OP16@    ; POP SP should load 0x2000 into SP (not 0x0FFE + 2 = 0x1000)
+@IF_OP16@    pop sp                  ; SP should = 0x2000
+@IF_OP16@
+@IF_OP16@    ; Verify SP by pushing and checking stack address
+@IF_OP16@    ; If SP = 0x2000, push will write to 0x1FFE
+@IF_OP16@    ; If SP = 0x1000 (bug), push will write to 0x0FFE
+@IF_OP16@    mov ax, 0xCAFE
+@IF_OP16@    push ax                 ; SP = SP - 2
+@IF_OP16@
+@IF_OP16@    ; Check SP value: should be 0x1FFE (0x2000 - 2)
+@IF_OP16@    mov ax, sp
+@IF_OP16@    cmp ax, 0x1FFE
+@IF_OP16@    jne fail
+@IF_OP16@
+@IF_OP16@    ; Also verify the push went to correct location
+@IF_OP16@    mov ax, [0x1FFE]
+@IF_OP16@    cmp ax, 0xCAFE
+@IF_OP16@    jne fail
+
+@IF_OP32@    ; Push a known value that will become the new ESP
+@IF_OP32@    mov eax, 0x2000
+@IF_OP32@    push eax                ; Stack[0x0FFC] = 0x2000, ESP = 0x0FFC
+@IF_OP32@
+@IF_OP32@    ; POP ESP should load 0x2000 into ESP (not 0x0FFC + 4 = 0x1000)
+@IF_OP32@    pop esp                 ; ESP should = 0x2000
+@IF_OP32@
+@IF_OP32@    ; Verify ESP by pushing and checking stack address
+@IF_OP32@    ; If ESP = 0x2000, push will write to 0x1FFC
+@IF_OP32@    ; If ESP = 0x1000 (bug), push will write to 0x0FFC
+@IF_OP32@    mov eax, 0xCAFEBABE
+@IF_OP32@    push eax                ; ESP = ESP - 4
+@IF_OP32@
+@IF_OP32@    ; Check ESP value: should be 0x1FFC (0x2000 - 4)
+@IF_OP32@    mov eax, esp
+@IF_OP32@    cmp eax, 0x1FFC
+@IF_OP32@    jne fail
+@IF_OP32@
+@IF_OP32@    ; Also verify the push went to correct location
+@IF_OP32@    mov eax, [0x1FFC]
+@IF_OP32@    cmp eax, 0xCAFEBABE
+@IF_OP32@    jne fail
+
+    ; Test passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

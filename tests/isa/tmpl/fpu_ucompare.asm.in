@@ -1,0 +1,148 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU unordered comparison instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FUCOM: Unordered compare ST(0) with ST(i)
+; FUCOMP: Unordered compare and pop
+; FUCOMPP: Unordered compare ST(0) with ST(1), pop both
+; FUCOMI: Unordered compare, set EFLAGS (P6+)
+; FUCOMIP: Unordered compare, set EFLAGS, pop
+; FCOMPP: Compare ST(0) with ST(1), pop both
+; FXAM: Examine ST(0)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; Store float constants
+    mov dword [0x1000], 0x3F800000  ; 1.0
+    mov dword [0x1004], 0x40000000  ; 2.0
+    mov dword [0x1008], 0x00000000  ; 0.0
+    mov dword [0x100C], 0xBF800000  ; -1.0
+
+    ; =========================================
+    ; Test 1: FUCOM - Compare equal values
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1000]      ; ST(0) = 1.0, ST(1) = 1.0
+    fucom st1               ; Compare ST(0) with ST(1)
+    fstsw ax
+    sahf
+    jne fail                ; Should be equal
+
+    ; =========================================
+    ; Test 2: FUCOM - Compare less
+    ; =========================================
+    finit
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fld dword [0x1000]      ; ST(0) = 1.0, ST(1) = 2.0
+    fucom st1               ; Compare 1.0 with 2.0
+    fstsw ax
+    sahf
+    jae fail                ; 1.0 < 2.0
+
+    ; =========================================
+    ; Test 3: FUCOM - Compare greater
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    fucom st1               ; Compare 2.0 with 1.0
+    fstsw ax
+    sahf
+    jbe fail                ; 2.0 > 1.0
+
+    ; =========================================
+    ; Test 4: FUCOMP - Compare and pop
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    fucomp st1              ; Compare 2.0 with 1.0, pop
+    fstsw ax
+    sahf
+    jbe fail                ; 2.0 > 1.0
+
+    ; =========================================
+    ; Test 5: FUCOMPP - Compare ST(0) with ST(1), pop both
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1000]      ; ST(0) = 1.0, ST(1) = 1.0
+    fucompp                 ; Compare and pop both
+    fstsw ax
+    sahf
+    jne fail                ; Should be equal
+
+    ; =========================================
+    ; Test 6: FUCOMI - Compare with EFLAGS (P6+)
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    fucomi st0, st1         ; Compare 2.0 with 1.0
+    ja test6_ok             ; Should be above
+    jmp fail
+test6_ok:
+
+    ; =========================================
+    ; Test 7: FUCOMIP - Compare, set EFLAGS, pop
+    ; =========================================
+    finit
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fld dword [0x1000]      ; ST(0) = 1.0, ST(1) = 2.0
+    fucomip st0, st1        ; Compare 1.0 with 2.0, pop
+    jb test7_ok             ; 1.0 < 2.0
+    jmp fail
+test7_ok:
+
+    ; =========================================
+    ; Test 8: FCOMPP - Compare ST(0) with ST(1), pop both
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    fcompp                  ; Compare and pop both
+    fstsw ax
+    sahf
+    jbe fail                ; 2.0 > 1.0
+
+    ; =========================================
+    ; Test 9: FXAM - Examine positive normal
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0 (positive normal)
+    fxam
+    fstsw ax
+    ; C3=0, C2=1, C0=0 for positive normal
+    ; Check C1 (sign) = 0 for positive
+    test ax, 0x0200         ; C1 bit
+    jnz fail                ; Should be positive
+
+    ; =========================================
+    ; Test 10: FXAM - Examine zero
+    ; =========================================
+    finit
+    fld dword [0x1008]      ; ST(0) = 0.0
+    fxam
+    fstsw ax
+    ; For +0: C3=1, C2=0, C0=0
+    ; Check C3 bit
+    test ax, 0x4000         ; C3 bit
+    jz fail                 ; Should have C3=1 for zero
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

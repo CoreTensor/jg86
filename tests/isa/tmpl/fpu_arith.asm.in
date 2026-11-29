@@ -1,0 +1,124 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU arithmetic instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FADD: Floating-point add
+; FSUB: Floating-point subtract
+; FMUL: Floating-point multiply
+; FDIV: Floating-point divide
+; FABS: Absolute value
+; FCHS: Change sign
+; FSQRT: Square root
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; Store some constants in memory
+    ; 1.0f = 0x3F800000
+    ; 2.0f = 0x40000000
+    ; 3.0f = 0x40400000
+    ; 4.0f = 0x40800000
+    ; -1.0f = 0xBF800000
+    mov dword [0x1000], 0x3F800000  ; 1.0
+    mov dword [0x1004], 0x40000000  ; 2.0
+    mov dword [0x1008], 0x40400000  ; 3.0
+    mov dword [0x100C], 0x40800000  ; 4.0
+    mov dword [0x1010], 0xBF800000  ; -1.0
+
+    ; =========================================
+    ; Test 1: FADD - Add 1.0 + 2.0 = 3.0
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fadd dword [0x1004]     ; ST(0) = 1.0 + 2.0 = 3.0
+    fst dword [0x1100]
+    mov eax, [0x1100]
+    cmp eax, 0x40400000     ; 3.0
+    jne fail
+
+    ; =========================================
+    ; Test 2: FSUB - 3.0 - 1.0 = 2.0
+    ; =========================================
+    fld dword [0x1008]      ; ST(0) = 3.0
+    fsub dword [0x1000]     ; ST(0) = 3.0 - 1.0 = 2.0
+    fst dword [0x1104]
+    mov eax, [0x1104]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 3: FMUL - 2.0 * 2.0 = 4.0
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fmul dword [0x1004]     ; ST(0) = 2.0 * 2.0 = 4.0
+    fst dword [0x1108]
+    mov eax, [0x1108]
+    cmp eax, 0x40800000     ; 4.0
+    jne fail
+
+    ; =========================================
+    ; Test 4: FDIV - 4.0 / 2.0 = 2.0
+    ; =========================================
+    fld dword [0x100C]      ; ST(0) = 4.0
+    fdiv dword [0x1004]     ; ST(0) = 4.0 / 2.0 = 2.0
+    fst dword [0x110C]
+    mov eax, [0x110C]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 5: FABS - |-1.0| = 1.0
+    ; =========================================
+    fld dword [0x1010]      ; ST(0) = -1.0
+    fabs                    ; ST(0) = 1.0
+    fst dword [0x1110]
+    mov eax, [0x1110]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 6: FCHS - Change sign of 2.0 = -2.0
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fchs                    ; ST(0) = -2.0
+    fst dword [0x1114]
+    mov eax, [0x1114]
+    cmp eax, 0xC0000000     ; -2.0
+    jne fail
+
+    ; =========================================
+    ; Test 7: FSQRT - sqrt(4.0) = 2.0
+    ; =========================================
+    fld dword [0x100C]      ; ST(0) = 4.0
+    fsqrt                   ; ST(0) = 2.0
+    fst dword [0x1118]
+    mov eax, [0x1118]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 8: FADDP - Add and pop
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    faddp st1, st0          ; ST(0) = 3.0, pop
+    fst dword [0x111C]
+    mov eax, [0x111C]
+    cmp eax, 0x40400000     ; 3.0
+    jne fail
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

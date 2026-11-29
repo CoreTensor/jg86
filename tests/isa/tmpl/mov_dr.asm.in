@@ -1,0 +1,60 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOV DRx
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests debug register read/write operations.
+; Opcodes: 0F 21 /r (MOV r32, DRn), 0F 23 /r (MOV DRn, r32)
+;
+; Expected final state:
+;   EAX = 0x12345678 (DR0 value)
+;   EBX = 0x12345678 (DR0 read back)
+;   ECX = 0x00000101 (DR7 value with L0+G0)
+;   EDX = 0xFFFF0FF0 (DR6 reset value)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test 1: Write to DR0 (breakpoint address)
+    mov eax, 0x12345678
+    ; Opcode: 0F 23 C0 (MOV DR0, EAX)
+    db 0x0F, 0x23, 0xC0          ; MOV DR0, EAX
+
+    ; Test 2: Read DR0 back into EBX
+    ; Opcode: 0F 21 C3 (MOV EBX, DR0)
+    db 0x0F, 0x21, 0xC3          ; MOV EBX, DR0
+    ; EBX should be 0x12345678
+
+    ; Test 3: Write to DR7 (enable L0 and G0)
+    mov ecx, 0x00000101          ; L0=1, G0=1 (bits 0, 1 swapped in docs, but 0+2 for L0+G0)
+    ; Actually DR7: bit 0 = L0, bit 1 = G0, bit 2 = L1, bit 3 = G1...
+    ; So 0x00000003 = L0+G0 both enabled
+    mov ecx, 0x00000003
+    ; Opcode: 0F 23 F9 (MOV DR7, ECX)
+    db 0x0F, 0x23, 0xF9          ; MOV DR7, ECX
+
+    ; Test 4: Read DR7 back into ECX
+    ; Opcode: 0F 21 F9 (MOV ECX, DR7)
+    db 0x0F, 0x21, 0xF9          ; MOV ECX, DR7
+    ; ECX should have L0+G0 set, plus bit 10 (reserved, always 1)
+    ; So ECX = 0x00000403
+
+    ; Test 5: Read DR6 (status register)
+    ; DR6 reset value is 0xFFFF0FF0 (reserved bits = 1)
+    ; Opcode: 0F 21 F2 (MOV EDX, DR6)
+    db 0x0F, 0x21, 0xF2          ; MOV EDX, DR6
+    ; EDX should be 0xFFFF0FF0
+
+    ; Test 6: Clear DR7 (disable breakpoints)
+    xor eax, eax
+    ; Opcode: 0F 23 F8 (MOV DR7, EAX)
+    db 0x0F, 0x23, 0xF8          ; MOV DR7, EAX
+
+    ; Test 7: Read back EAX from DR0 (should still have our value)
+    ; Opcode: 0F 21 C0 (MOV EAX, DR0)
+    db 0x0F, 0x21, 0xC0          ; MOV EAX, DR0
+    ; EAX should be 0x12345678
+
+    hlt

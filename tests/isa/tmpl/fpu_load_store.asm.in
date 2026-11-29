@@ -1,0 +1,103 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU load/store instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FLD: Load floating-point value
+; FST/FSTP: Store floating-point value
+; FILD: Load integer as float
+; FIST/FISTP: Store float as integer
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Initialize FPU
+    finit
+
+    ; =========================================
+    ; Test 1: FLD m32 - Load 32-bit float
+    ; =========================================
+    ; Store 1.0f at memory (IEEE 754: 0x3F800000)
+    mov dword [0x1000], 0x3F800000
+    fld dword [0x1000]      ; ST(0) = 1.0
+
+    ; =========================================
+    ; Test 2: FST m32 - Store 32-bit float
+    ; =========================================
+    fst dword [0x1100]      ; Store ST(0) to memory
+    ; Verify stored value
+    mov eax, [0x1100]
+    cmp eax, 0x3F800000     ; Should be 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 3: FLD m64 - Load 64-bit double
+    ; =========================================
+    ; Store 2.0 at memory (0x4000000000000000)
+    mov dword [0x1200], 0x00000000  ; Low dword
+    mov dword [0x1204], 0x40000000  ; High dword
+    fld qword [0x1200]      ; ST(0) = 2.0
+
+    ; =========================================
+    ; Test 4: FSTP m64 - Store and pop
+    ; =========================================
+    fstp qword [0x1300]     ; Store 2.0 and pop
+    mov eax, [0x1304]
+    cmp eax, 0x40000000     ; High dword of 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 5: FILD m32 - Load 32-bit integer
+    ; =========================================
+    mov dword [0x1400], 42  ; Integer 42
+    fild dword [0x1400]     ; ST(0) = 42.0
+
+    ; =========================================
+    ; Test 6: FIST m32 - Store as integer
+    ; =========================================
+    fist dword [0x1500]     ; Store as integer
+    mov eax, [0x1500]
+    cmp eax, 42
+    jne fail
+
+    ; =========================================
+    ; Test 7: FISTP m32 - Store as integer and pop
+    ; =========================================
+    fild dword [0x1400]     ; Load 42 again
+    fistp dword [0x1600]
+    mov eax, [0x1600]
+    cmp eax, 42
+    jne fail
+
+    ; =========================================
+    ; Test 8: FLD ST(i) - Load from FPU stack
+    ; =========================================
+    fld1                    ; ST(0) = 1.0
+    fld st0                 ; ST(0) = ST(1) = 1.0
+
+    ; =========================================
+    ; Test 9: FILD m16 - Load 16-bit integer
+    ; =========================================
+    mov word [0x1700], 100
+    fild word [0x1700]      ; ST(0) = 100.0
+
+    ; =========================================
+    ; Test 10: FILD m64 - Load 64-bit integer
+    ; =========================================
+    mov dword [0x1800], 0x12345678
+    mov dword [0x1804], 0x00000000
+    fild qword [0x1800]     ; ST(0) = large integer
+
+    ; Clean up FPU stack
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

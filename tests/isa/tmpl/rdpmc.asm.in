@@ -1,0 +1,47 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: RDPMC - Read Performance Monitoring Counter
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; RDPMC returns 40-bit PMC in EDX:EAX (upper 24 bits of EDX = 0).
+; Counter selected by ECX (0 or 1).
+;
+; This test verifies:
+; 1. RDPMC executes without #GP in CPL 0 / real mode
+; 2. Both PMC0 and PMC1 can be read
+; 3. Upper 24 bits of EDX are zero (40-bit counter)
+;
+; Expected final state:
+;   ECX = 0x50415353 ("PASS")
+;   ECX = 0x4C494146 ("FAIL")
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Read PMC0 (ECX=0)
+    xor ecx, ecx
+    rdpmc
+    mov esi, eax        ; Save PMC0 low 32 bits
+
+    ; Verify upper 24 bits of EDX are zero (40-bit counter)
+    test edx, 0xFFFFFF00
+    jnz fail            ; EDX[31:8] should be 0 for 40-bit PMC
+
+    ; Read PMC1 (ECX=1)
+    mov ecx, 1
+    rdpmc
+    mov edi, eax        ; Save PMC1 low 32 bits
+
+    ; Verify upper 24 bits of EDX are zero for PMC1 as well
+    test edx, 0xFFFFFF00
+    jnz fail            ; EDX[31:8] should be 0 for 40-bit PMC
+
+    ; If we get here, both PMCs were read successfully
+    mov ecx, 0x50415353 ; "PASS"
+    hlt
+
+fail:
+    mov ecx, 0x4C494146 ; "FAIL"
+    hlt

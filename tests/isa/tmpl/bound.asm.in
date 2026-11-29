@@ -1,0 +1,101 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: BOUND instruction
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; BOUND reg, mem: Check if reg is within bounds [mem] and [mem+size]
+; If out of bounds, raises #BR exception (INT 5)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Set up bounds array at known address
+    ; bounds = [lower, upper]
+    ; =========================================
+@IF_OP16@    mov word [0x1000], 10   ; Lower bound = 10
+@IF_OP16@    mov word [0x1002], 100  ; Upper bound = 100
+@IF_OP32@    mov dword [0x1000], 10  ; Lower bound = 10
+@IF_OP32@    mov dword [0x1004], 100 ; Upper bound = 100
+
+    ; =========================================
+    ; Test 1: Value within bounds (lower edge)
+    ; =========================================
+@IF_OP16@    mov ax, 10              ; Value = lower bound
+@IF_OP16@    bound ax, [0x1000]      ; Should NOT raise exception
+@IF_OP32@    mov eax, 10             ; Value = lower bound
+@IF_OP32@    bound eax, [0x1000]     ; Should NOT raise exception
+
+    ; =========================================
+    ; Test 2: Value within bounds (middle)
+    ; =========================================
+@IF_OP16@    mov ax, 50              ; Value in middle
+@IF_OP16@    bound ax, [0x1000]
+@IF_OP32@    mov eax, 50             ; Value in middle
+@IF_OP32@    bound eax, [0x1000]
+
+    ; =========================================
+    ; Test 3: Value within bounds (upper edge)
+    ; =========================================
+@IF_OP16@    mov ax, 100             ; Value = upper bound
+@IF_OP16@    bound ax, [0x1000]
+@IF_OP32@    mov eax, 100            ; Value = upper bound
+@IF_OP32@    bound eax, [0x1000]
+
+    ; =========================================
+    ; Test 4: Different bounds array
+    ; =========================================
+@IF_OP16@    mov word [0x1100], 0    ; Lower = 0
+@IF_OP16@    mov word [0x1102], 255  ; Upper = 255
+@IF_OP16@    mov bx, 128
+@IF_OP16@    bound bx, [0x1100]      ; 128 is within [0, 255]
+@IF_OP32@    mov dword [0x1100], 0   ; Lower = 0
+@IF_OP32@    mov dword [0x1104], 255 ; Upper = 255
+@IF_OP32@    mov ebx, 128
+@IF_OP32@    bound ebx, [0x1100]     ; 128 is within [0, 255]
+
+    ; =========================================
+    ; Test 5: Negative bounds (signed comparison)
+    ; =========================================
+@IF_OP16@    mov word [0x1200], 0xFFF6  ; Lower = -10 (signed)
+@IF_OP16@    mov word [0x1202], 0x000A  ; Upper = 10 (signed)
+@IF_OP16@    mov cx, 0               ; 0 is within [-10, 10]
+@IF_OP16@    bound cx, [0x1200]
+@IF_OP16@    mov cx, 0xFFFF          ; -1 is within [-10, 10]
+@IF_OP16@    bound cx, [0x1200]
+@IF_OP32@    mov dword [0x1200], 0xFFFFFFF6  ; Lower = -10 (signed)
+@IF_OP32@    mov dword [0x1204], 0x0000000A  ; Upper = 10 (signed)
+@IF_OP32@    mov ecx, 0              ; 0 is within [-10, 10]
+@IF_OP32@    bound ecx, [0x1200]
+@IF_OP32@    mov ecx, 0xFFFFFFFF     ; -1 is within [-10, 10]
+@IF_OP32@    bound ecx, [0x1200]
+
+    ; =========================================
+    ; Test 6: Using different registers
+    ; =========================================
+@IF_OP16@    mov word [0x1000], 0
+@IF_OP16@    mov word [0x1002], 1000
+@IF_OP16@    mov dx, 500
+@IF_OP16@    bound dx, [0x1000]
+@IF_OP16@    mov si, 999
+@IF_OP16@    bound si, [0x1000]
+@IF_OP16@    mov di, 1
+@IF_OP16@    bound di, [0x1000]
+@IF_OP32@    mov dword [0x1000], 0
+@IF_OP32@    mov dword [0x1004], 1000
+@IF_OP32@    mov edx, 500
+@IF_OP32@    bound edx, [0x1000]
+@IF_OP32@    mov esi, 999
+@IF_OP32@    bound esi, [0x1000]
+@IF_OP32@    mov edi, 1
+@IF_OP32@    bound edi, [0x1000]
+
+    ; All tests passed (no #BR exception raised)
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

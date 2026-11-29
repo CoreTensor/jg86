@@ -1,0 +1,208 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CMPXCHG (Compare and Exchange)
+; Tests CMPXCHG r/m8, r8 and CMPXCHG r/m32, r32
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; CMPXCHG operation:
+;   Compare AL/AX/EAX with dest (r/m)
+;   If equal: ZF=1, dest = src (reg)
+;   If not equal: ZF=0, AL/AX/EAX = dest
+;   Updates CF, PF, AF, SF, OF based on (dest - accumulator) comparison
+;
+; Expected final state:
+;   EAX = test count (6 if all pass)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0               ; Test counter
+@IF_OP32@    mov eax, 0              ; Test counter
+    mov esi, 0x1000         ; Memory location for tests
+
+    ; =========================================
+    ; Test 1: CMPXCHG reg,reg - match (ZF=1, exchange)
+    ; EAX == dest, so dest gets src value
+    ; =========================================
+@IF_OP16@    mov ax, 0x1234          ; Accumulator
+@IF_OP16@    mov bx, 0x1234          ; Dest = same as AX (will match)
+@IF_OP16@    mov cx, 0x5678          ; Src = new value
+@IF_OP16@    cmpxchg bx, cx          ; BX should become 0x5678, ZF=1
+@IF_OP16@    jnz test1_fail          ; ZF should be set
+@IF_OP16@    cmp bx, 0x5678          ; Verify BX = src
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    mov ebx, 0x12345678     ; Dest = same as EAX
+@IF_OP32@    mov ecx, 0xDEADBEEF     ; Src = new value
+@IF_OP32@    cmpxchg ebx, ecx        ; EBX = 0xDEADBEEF, ZF=1
+@IF_OP32@    jnz test1_fail
+@IF_OP32@    cmp ebx, 0xDEADBEEF
+    jne test1_fail
+@IF_OP16@    mov ax, 1               ; Reset counter (was clobbered)
+@IF_OP32@    mov eax, 1
+    jmp test2_start
+test1_fail:
+@IF_OP16@    mov ax, 0
+@IF_OP32@    mov eax, 0
+
+    ; =========================================
+    ; Test 2: CMPXCHG reg,reg - no match (ZF=0, load to accum)
+    ; EAX != dest, so EAX gets dest value
+    ; =========================================
+test2_start:
+@IF_OP16@    push ax                 ; Save counter
+@IF_OP16@    mov ax, 0x1111          ; Accumulator
+@IF_OP16@    mov bx, 0x2222          ; Dest != AX
+@IF_OP16@    mov cx, 0x3333          ; Src (not used)
+@IF_OP16@    cmpxchg bx, cx          ; AX = 0x2222, BX unchanged, ZF=0
+@IF_OP16@    jz test2_fail           ; ZF should be clear
+@IF_OP16@    cmp ax, 0x2222          ; AX should have dest value
+@IF_OP16@    jne test2_fail
+@IF_OP16@    cmp bx, 0x2222          ; BX should be unchanged
+@IF_OP32@    push eax
+@IF_OP32@    mov eax, 0x11111111
+@IF_OP32@    mov ebx, 0x22222222
+@IF_OP32@    mov ecx, 0x33333333
+@IF_OP32@    cmpxchg ebx, ecx        ; EAX = 0x22222222, EBX unchanged, ZF=0
+@IF_OP32@    jz test2_fail
+@IF_OP32@    cmp eax, 0x22222222
+@IF_OP32@    jne test2_fail
+@IF_OP32@    cmp ebx, 0x22222222
+    jne test2_fail
+@IF_OP16@    pop ax
+@IF_OP16@    add ax, 1
+@IF_OP32@    pop eax
+@IF_OP32@    add eax, 1
+    jmp test3_start
+test2_fail:
+@IF_OP16@    pop ax
+@IF_OP32@    pop eax
+
+    ; =========================================
+    ; Test 3: CMPXCHG [mem],reg - match
+    ; =========================================
+test3_start:
+@IF_OP16@    push ax
+@IF_OP16@    mov word [esi], 0xAAAA
+@IF_OP16@    mov ax, 0xAAAA          ; Matches memory
+@IF_OP16@    mov bx, 0xBBBB          ; New value
+@IF_OP16@    cmpxchg [esi], bx       ; [esi] = 0xBBBB, ZF=1
+@IF_OP16@    jnz test3_fail
+@IF_OP16@    cmp word [esi], 0xBBBB
+@IF_OP32@    push eax
+@IF_OP32@    mov dword [esi], 0xAAAABBBB
+@IF_OP32@    mov eax, 0xAAAABBBB
+@IF_OP32@    mov ebx, 0xCCCCDDDD
+@IF_OP32@    cmpxchg [esi], ebx
+@IF_OP32@    jnz test3_fail
+@IF_OP32@    cmp dword [esi], 0xCCCCDDDD
+    jne test3_fail
+@IF_OP16@    pop ax
+@IF_OP16@    add ax, 1
+@IF_OP32@    pop eax
+@IF_OP32@    add eax, 1
+    jmp test4_start
+test3_fail:
+@IF_OP16@    pop ax
+@IF_OP32@    pop eax
+
+    ; =========================================
+    ; Test 4: CMPXCHG [mem],reg - no match
+    ; =========================================
+test4_start:
+@IF_OP16@    push ax
+@IF_OP16@    mov word [esi], 0x1234
+@IF_OP16@    mov ax, 0x5678          ; Doesn't match memory
+@IF_OP16@    mov bx, 0x9999          ; Won't be used
+@IF_OP16@    cmpxchg [esi], bx       ; AX = 0x1234, [esi] unchanged, ZF=0
+@IF_OP16@    jz test4_fail
+@IF_OP16@    cmp ax, 0x1234          ; AX should have memory value
+@IF_OP16@    jne test4_fail
+@IF_OP16@    cmp word [esi], 0x1234  ; Memory unchanged
+@IF_OP32@    push eax
+@IF_OP32@    mov dword [esi], 0x12345678
+@IF_OP32@    mov eax, 0x87654321
+@IF_OP32@    mov ebx, 0x99999999
+@IF_OP32@    cmpxchg [esi], ebx
+@IF_OP32@    jz test4_fail
+@IF_OP32@    cmp eax, 0x12345678
+@IF_OP32@    jne test4_fail
+@IF_OP32@    cmp dword [esi], 0x12345678
+    jne test4_fail
+@IF_OP16@    pop ax
+@IF_OP16@    add ax, 1
+@IF_OP32@    pop eax
+@IF_OP32@    add eax, 1
+    jmp test5_start
+test4_fail:
+@IF_OP16@    pop ax
+@IF_OP32@    pop eax
+
+    ; =========================================
+    ; Test 5: CMPXCHG8 (8-bit variant using AL)
+    ; =========================================
+test5_start:
+@IF_OP16@    push ax
+@IF_OP32@    push eax
+    ; Match case: AL == dest
+    mov al, 0x42
+    mov bl, 0x42            ; Dest matches AL
+    mov cl, 0x99            ; Src
+    cmpxchg bl, cl          ; BL = 0x99, ZF=1
+    jnz test5_fail
+    cmp bl, 0x99
+    jne test5_fail
+    ; No-match case: AL != dest
+    mov al, 0x10
+    mov bl, 0x20            ; Dest != AL
+    mov cl, 0x30
+    cmpxchg bl, cl          ; AL = 0x20, BL unchanged, ZF=0
+    jz test5_fail
+    cmp al, 0x20
+    jne test5_fail
+    cmp bl, 0x20
+    jne test5_fail
+@IF_OP16@    pop ax
+@IF_OP16@    add ax, 1
+@IF_OP32@    pop eax
+@IF_OP32@    add eax, 1
+    jmp test6_start
+test5_fail:
+@IF_OP16@    pop ax
+@IF_OP32@    pop eax
+
+    ; =========================================
+    ; Test 6: Basic flag verification
+    ; CMPXCHG sets ZF based on comparison
+    ; =========================================
+test6_start:
+@IF_OP16@    push ax
+@IF_OP32@    push eax
+    ; Set up for match (result = 0, so ZF=1)
+    mov al, 0x50
+    mov bl, 0x50
+    mov cl, 0xFF
+    cmpxchg bl, cl
+    jnz test6_fail          ; ZF should be set
+    ; Set up for no-match (ZF=0)
+    mov al, 0x80
+    mov bl, 0x10            ; BL != AL
+    mov cl, 0xAA
+    cmpxchg bl, cl          ; AL = 0x10, ZF=0
+    jz test6_fail           ; ZF should be clear
+    ; Verify AL got the dest value
+    cmp al, 0x10
+    jne test6_fail
+@IF_OP16@    pop ax
+@IF_OP16@    add ax, 1
+@IF_OP32@    pop eax
+@IF_OP32@    add eax, 1
+    jmp done
+test6_fail:
+@IF_OP16@    pop ax
+@IF_OP32@    pop eax
+
+done:
+    ; EAX = 6 if all tests passed
+    hlt

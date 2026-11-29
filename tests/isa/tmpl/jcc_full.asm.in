@@ -1,0 +1,199 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Full Jcc (conditional jump) validation
+; Tests all 16 conditional jump opcodes with proper flag states
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Strategy: Use CMP to set flags, then test each Jcc
+; Each test increments a counter if condition works correctly
+;
+; Expected final state:
+;   EAX = 16 (all 16 tests passed)
+;   EIP = end of program
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    mov eax, 0              ; counter
+
+    ; =========================================
+    ; Test 1: JE/JZ (0x74) - Jump if Zero Flag set
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, 5              ; 5-5=0, ZF=1
+    jz test1_pass
+    jmp test2               ; skip if failed
+test1_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 2: JNE/JNZ (0x75) - Jump if Zero Flag clear
+    ; =========================================
+test2:
+    mov ebx, 5
+    cmp ebx, 3              ; 5-3=2, ZF=0
+    jnz test2_pass
+    jmp test3
+test2_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 3: JB/JC/JNAE (0x72) - Jump if Carry Flag set (unsigned below)
+    ; =========================================
+test3:
+    mov ebx, 3
+    cmp ebx, 5              ; 3-5, CF=1 borrow
+    jb test3_pass
+    jmp test4
+test3_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 4: JAE/JNC/JNB (0x73) - Jump if Carry Flag clear (unsigned above/equal)
+    ; =========================================
+test4:
+    mov ebx, 5
+    cmp ebx, 3              ; 5-3=2, CF=0
+    jae test4_pass
+    jmp test5
+test4_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 5: JBE/JNA (0x76) - Jump if below or equal (CF=1 or ZF=1)
+    ; =========================================
+test5:
+    mov ebx, 3
+    cmp ebx, 5              ; CF=1 (below)
+    jbe test5_pass
+    jmp test6
+test5_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 6: JA/JNBE (0x77) - Jump if above (CF=0 and ZF=0)
+    ; =========================================
+test6:
+    mov ebx, 5
+    cmp ebx, 3              ; CF=0, ZF=0 (5 > 3)
+    ja test6_pass
+    jmp test7
+test6_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 7: JS (0x78) - Jump if Sign Flag set (negative result)
+    ; =========================================
+test7:
+    mov ebx, 3
+    cmp ebx, 5              ; 3-5 = -2 (SF=1)
+    js test7_pass
+    jmp test8
+test7_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 8: JNS (0x79) - Jump if Sign Flag clear (positive result)
+    ; =========================================
+test8:
+    mov ebx, 5
+    cmp ebx, 3              ; 5-3 = 2 (SF=0)
+    jns test8_pass
+    jmp test9
+test8_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 9: JL/JNGE (0x7C) - Jump if less (signed: SF != OF)
+    ; =========================================
+test9:
+    mov ebx, -3             ; 0xFFFFFFFD
+    cmp ebx, 5              ; -3 < 5 (signed)
+    jl test9_pass
+    jmp test10
+test9_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 10: JGE/JNL (0x7D) - Jump if greater or equal (signed: SF == OF)
+    ; =========================================
+test10:
+    mov ebx, 5
+    cmp ebx, -3             ; 5 >= -3 (signed)
+    jge test10_pass
+    jmp test11
+test10_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 11: JLE/JNG (0x7E) - Jump if less or equal (signed: ZF=1 or SF!=OF)
+    ; =========================================
+test11:
+    mov ebx, 3
+    cmp ebx, 5              ; 3 <= 5 (signed)
+    jle test11_pass
+    jmp test12
+test11_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 12: JG/JNLE (0x7F) - Jump if greater (signed: ZF=0 and SF==OF)
+    ; =========================================
+test12:
+    mov ebx, 5
+    cmp ebx, 3              ; 5 > 3 (signed)
+    jg test12_pass
+    jmp test13
+test12_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 13: JO (0x70) - Jump if Overflow Flag set
+    ; =========================================
+test13:
+    ; 0x7FFFFFFF + 1 overflows to 0x80000000 (sets OF)
+    mov ebx, 0x7FFFFFFF
+    add ebx, 1              ; overflow!
+    jo test13_pass
+    jmp test14
+test13_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 14: JNO (0x71) - Jump if Overflow Flag clear
+    ; =========================================
+test14:
+    mov ebx, 5
+    add ebx, 3              ; no overflow
+    jno test14_pass
+    jmp test15
+test14_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 15: JP/JPE (0x7A) - Jump if Parity Flag set (even parity)
+    ; =========================================
+test15:
+    mov ebx, 0
+    cmp ebx, 0              ; result=0 has even parity (0 bits set = even)
+    jp test15_pass
+    jmp test16
+test15_pass:
+    add eax, 1
+
+    ; =========================================
+    ; Test 16: JNP/JPO (0x7B) - Jump if Parity Flag clear (odd parity)
+    ; =========================================
+test16:
+    mov ebx, 1
+    and ebx, 1              ; result=1 has odd parity (1 bit set)
+    jnp test16_pass
+    jmp done
+test16_pass:
+    add eax, 1
+
+done:
+    ; EAX should be 16 if all tests passed
+    hlt

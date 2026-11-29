@@ -1,0 +1,64 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: ALU operations with memory operands
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+; Tests read-modify-write for ADD [mem], r and read-compute for ADD r, [mem]
+;
+; Expected final state:
+;   16/:     AX = 30, BX = 20, [0x200] = 30, [0x202] = 20
+;   16-32/:  EAX = 30, EBX = 20, [0x200] = 30, [0x204] = 20
+;   32/:     EAX = 30, EBX = 20, [0x200] = 30, [0x204] = 20
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    ; Initialize registers - 16-bit
+@IF_OP16@    mov ax, 10              ; AX = 10
+@IF_OP16@    mov bx, 20              ; BX = 20
+@IF_OP16@
+@IF_OP16@    ; Store initial values to memory using 16-bit addressing
+@IF_OP16@    mov [0x200], ax         ; Store 10 at 0x200
+@IF_OP16@    mov [0x202], bx         ; Store 20 at 0x202
+@IF_OP16@
+@IF_OP16@    ; Test ADD [mem], r16 - read-modify-write
+@IF_OP16@    add [0x200], bx         ; [0x200] = 10 + 20 = 30
+@IF_OP16@
+@IF_OP16@    ; Test ADD r16, [mem] - read and compute
+@IF_OP16@    add ax, [0x202]         ; AX = 10 + 20 = 30
+
+@IF_OP32@    ; Initialize registers - 32-bit
+@IF_OP32@    mov eax, 10             ; EAX = 10
+@IF_OP32@    mov ebx, 20             ; EBX = 20
+@IF_OP32@
+@IF32@    ; Store initial values to memory using 32-bit addressing
+@IF32@    mov [0x200], eax        ; Store 10 at 0x200
+@IF32@    mov [0x204], ebx        ; Store 20 at 0x204
+@IF32@
+@IF32@    ; Test ADD [mem], r32 - read-modify-write
+@IF32@    add [0x200], ebx        ; [0x200] = 10 + 20 = 30
+@IF32@
+@IF32@    ; Test ADD r32, [mem] - read and compute
+@IF32@    add eax, [0x204]        ; EAX = 10 + 20 = 30
+@IF16@    ; Store initial values to memory using 16-bit addressing mode
+@IF16@    ; MOV [0x200], EAX - 66h prefix + opcode 89 + ModR/M
+@IF16@    db 0x66, 0x89, 0x06     ; prefix + opcode + ModR/M (mod=00, reg=000=EAX, rm=110=[disp16])
+@IF16@    dw 0x0200               ; disp16 = 0x0200
+@IF16@
+@IF16@    ; MOV [0x204], EBX
+@IF16@    db 0x66, 0x89, 0x1E     ; prefix + opcode + ModR/M (mod=00, reg=011=EBX, rm=110=[disp16])
+@IF16@    dw 0x0204               ; disp16 = 0x0204
+@IF16@
+@IF16@    ; Test ADD [mem], r32 - read-modify-write
+@IF16@    ; ADD [0x200], EBX
+@IF16@    db 0x66, 0x01, 0x1E     ; prefix + opcode + ModR/M
+@IF16@    dw 0x0200               ; disp16 = 0x0200
+@IF16@
+@IF16@    ; Test ADD r32, [mem] - read and compute
+@IF16@    ; ADD EAX, [0x204]
+@IF16@    db 0x66, 0x03, 0x06     ; prefix + opcode + ModR/M
+@IF16@    dw 0x0204               ; disp16 = 0x0204
+
+    hlt

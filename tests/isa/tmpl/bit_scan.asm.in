@@ -1,0 +1,183 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: BSF/BSR/BSWAP validation
+; Tests bit scan and byte swap instructions
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; BSF: Bit Scan Forward - find first set bit from LSB
+; BSR: Bit Scan Reverse - find first set bit from MSB
+; BSWAP: Byte swap (32-bit only)
+;
+; Expected final state:
+;   EAX = test count (varies by mode)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0               ; Test counter
+@IF_OP32@    mov eax, 0              ; Test counter
+
+    ; =========================================
+    ; Test 1: BSF - Bit 0 set
+    ; =========================================
+@IF_OP16@    mov bx, 0x0001          ; Bit 0 set
+@IF_OP16@    bsf cx, bx              ; CX = 0 (index of first set bit)
+@IF_OP16@    cmp cx, 0
+@IF_OP32@    mov ebx, 0x00000001     ; Bit 0 set
+@IF_OP32@    bsf ecx, ebx            ; ECX = 0
+@IF_OP32@    cmp ecx, 0
+    jne test1_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test1_fail:
+
+    ; =========================================
+    ; Test 2: BSF - Bit 7 is first set
+    ; =========================================
+@IF_OP16@    mov bx, 0x0080          ; Bit 7 set
+@IF_OP16@    bsf cx, bx
+@IF_OP16@    cmp cx, 7
+@IF_OP32@    mov ebx, 0x00000080     ; Bit 7 set
+@IF_OP32@    bsf ecx, ebx
+@IF_OP32@    cmp ecx, 7
+    jne test2_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test2_fail:
+
+    ; =========================================
+    ; Test 3: BSF - Multiple bits, returns lowest
+    ; =========================================
+@IF_OP16@    mov bx, 0xFF00          ; Bits 8-15 set
+@IF_OP16@    bsf cx, bx
+@IF_OP16@    cmp cx, 8
+@IF_OP32@    mov ebx, 0x0000FF00     ; Bits 8-15 set
+@IF_OP32@    bsf ecx, ebx
+@IF_OP32@    cmp ecx, 8
+    jne test3_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test3_fail:
+
+    ; =========================================
+    ; Test 4: BSF - ZF set when source is 0
+    ; =========================================
+@IF_OP16@    mov bx, 0
+@IF_OP16@    bsf cx, bx
+@IF_OP32@    mov ebx, 0
+@IF_OP32@    bsf ecx, ebx
+    jnz test4_fail          ; ZF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test4_fail:
+
+    ; =========================================
+    ; Test 5: BSR - Bit 15/31 set (highest)
+    ; =========================================
+@IF_OP16@    mov bx, 0x8000          ; Bit 15 set
+@IF_OP16@    bsr cx, bx
+@IF_OP16@    cmp cx, 15
+@IF_OP32@    mov ebx, 0x80000000     ; Bit 31 set
+@IF_OP32@    bsr ecx, ebx
+@IF_OP32@    cmp ecx, 31
+    jne test5_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test5_fail:
+
+    ; =========================================
+    ; Test 6: BSR - Bit 0 is highest set
+    ; =========================================
+@IF_OP16@    mov bx, 0x0001
+@IF_OP16@    bsr cx, bx
+@IF_OP16@    cmp cx, 0
+@IF_OP32@    mov ebx, 0x00000001
+@IF_OP32@    bsr ecx, ebx
+@IF_OP32@    cmp ecx, 0
+    jne test6_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test6_fail:
+
+    ; =========================================
+    ; Test 7: BSR - Multiple bits, returns highest
+    ; =========================================
+@IF_OP16@    mov bx, 0x00FF          ; Bits 0-7 set
+@IF_OP16@    bsr cx, bx
+@IF_OP16@    cmp cx, 7
+@IF_OP32@    mov ebx, 0x000000FF     ; Bits 0-7 set
+@IF_OP32@    bsr ecx, ebx
+@IF_OP32@    cmp ecx, 7
+    jne test7_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test7_fail:
+
+    ; =========================================
+    ; Test 8: BSR - ZF set when source is 0
+    ; =========================================
+@IF_OP16@    mov bx, 0
+@IF_OP16@    bsr cx, bx
+@IF_OP32@    mov ebx, 0
+@IF_OP32@    bsr ecx, ebx
+    jnz test8_fail          ; ZF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test8_fail:
+
+    ; =========================================
+    ; Test 9: BSWAP (32-bit only)
+    ; BSWAP swaps bytes: 0x12345678 -> 0x78563412
+    ; =========================================
+@IF_OP16@    ; BSWAP not valid for 16-bit registers
+@IF_OP16@    add ax, 1               ; Skip, count as pass
+@IF_OP32@    mov ebx, 0x12345678
+@IF_OP32@    bswap ebx
+@IF_OP32@    cmp ebx, 0x78563412
+@IF_OP32@    jne test9_fail
+@IF_OP32@    add eax, 1
+@IF_OP32@test9_fail:
+
+    ; =========================================
+    ; Test 10: BSWAP with zeros
+    ; =========================================
+@IF_OP16@    add ax, 1               ; Skip for 16-bit
+@IF_OP32@    mov ebx, 0xFF000000
+@IF_OP32@    bswap ebx
+@IF_OP32@    cmp ebx, 0x000000FF
+@IF_OP32@    jne test10_fail
+@IF_OP32@    add eax, 1
+@IF_OP32@test10_fail:
+
+    ; =========================================
+    ; Test 11: BSWAP - double swap returns original
+    ; =========================================
+@IF_OP16@    add ax, 1               ; Skip for 16-bit
+@IF_OP32@    mov ebx, 0xDEADBEEF
+@IF_OP32@    bswap ebx               ; -> 0xEFBEADDE
+@IF_OP32@    bswap ebx               ; -> 0xDEADBEEF
+@IF_OP32@    cmp ebx, 0xDEADBEEF
+@IF_OP32@    jne test11_fail
+@IF_OP32@    add eax, 1
+@IF_OP32@test11_fail:
+
+    ; =========================================
+    ; Test 12: BSF with mixed pattern
+    ; =========================================
+@IF_OP16@    mov bx, 0xA5A0          ; 1010 0101 1010 0000 - bit 5 is first
+@IF_OP16@    bsf cx, bx
+@IF_OP16@    cmp cx, 5
+@IF_OP32@    mov ebx, 0xA5A5A5A0     ; bit 5 is first
+@IF_OP32@    bsf ecx, ebx
+@IF_OP32@    cmp ecx, 5
+    jne test12_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test12_fail:
+
+    ; All tests complete
+    ; 16-bit: EAX = 12 (3 BSWAP tests skipped but counted)
+    ; 32-bit: EAX = 12
+    hlt

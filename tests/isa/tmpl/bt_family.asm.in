@@ -1,0 +1,155 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: BT/BTS/BTR/BTC (Bit Test Family)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests bit test instructions (register form).
+; Opcodes: 0F A3 (BT), 0F AB (BTS), 0F B3 (BTR), 0F BB (BTC), 0F BA (BT imm8)
+;
+; Expected final state:
+;   EAX = test values
+;   EBX = modified values
+;   Flags tested via conditional jumps
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================================================
+    ; Test 1: BT r/m32, r32 - basic bit test
+    ; =========================================================================
+    mov eax, 0x80000001        ; Bit 31 and bit 0 set
+    mov ecx, 0                 ; Test bit 0
+
+    ; BT EAX, ECX - test bit 0 (should be 1, CF=1)
+    db 0x0F, 0xA3, 0xC8        ; BT EAX, ECX (mod=11, reg=ECX, rm=EAX)
+    jnc fail                   ; CF should be 1
+
+    mov ecx, 31                ; Test bit 31
+    ; BT EAX, ECX - test bit 31 (should be 1, CF=1)
+    db 0x0F, 0xA3, 0xC8        ; BT EAX, ECX
+    jnc fail                   ; CF should be 1
+
+    mov ecx, 1                 ; Test bit 1
+    ; BT EAX, ECX - test bit 1 (should be 0, CF=0)
+    db 0x0F, 0xA3, 0xC8        ; BT EAX, ECX
+    jc fail                    ; CF should be 0
+
+    ; =========================================================================
+    ; Test 2: BTS r/m32, r32 - bit test and set
+    ; =========================================================================
+    mov ebx, 0x00000000        ; All bits clear
+    mov ecx, 5                 ; Set bit 5
+
+    ; BTS EBX, ECX - test bit 5 (was 0), then set it
+    db 0x0F, 0xAB, 0xCB        ; BTS EBX, ECX (mod=11, reg=ECX, rm=EBX)
+    jc fail                    ; CF should be 0 (bit was 0)
+
+    ; Verify bit 5 is now set
+    cmp ebx, 0x00000020        ; bit 5 = 0x20
+    jne fail
+
+    ; BTS again - now bit should already be 1
+    db 0x0F, 0xAB, 0xCB        ; BTS EBX, ECX
+    jnc fail                   ; CF should be 1 (bit was 1)
+
+    ; =========================================================================
+    ; Test 3: BTR r/m32, r32 - bit test and reset
+    ; =========================================================================
+    mov edx, 0x0000FF00        ; Bits 8-15 set
+    mov ecx, 10                ; Reset bit 10
+
+    ; BTR EDX, ECX - test bit 10 (was 1), then clear it
+    db 0x0F, 0xB3, 0xCA        ; BTR EDX, ECX (mod=11, reg=ECX, rm=EDX)
+    jnc fail                   ; CF should be 1 (bit was 1)
+
+    ; Verify bit 10 is now clear
+    cmp edx, 0x0000FB00        ; 0xFF00 with bit 10 cleared = 0xFB00
+    jne fail
+
+    ; BTR again - now bit should be 0
+    db 0x0F, 0xB3, 0xCA        ; BTR EDX, ECX
+    jc fail                    ; CF should be 0 (bit was 0)
+
+    ; =========================================================================
+    ; Test 4: BTC r/m32, r32 - bit test and complement
+    ; =========================================================================
+    mov esi, 0xAAAAAAAA        ; Alternating bits
+    mov ecx, 0                 ; Complement bit 0
+
+    ; BTC ESI, ECX - test bit 0 (was 0), then complement it
+    db 0x0F, 0xBB, 0xCE        ; BTC ESI, ECX (mod=11, reg=ECX, rm=ESI)
+    jc fail                    ; CF should be 0 (bit was 0)
+
+    ; Verify bit 0 is now 1 (use BT instead of TEST to avoid TEST decoder bug)
+    ; BT ESI, ECX - ECX is already 0 from earlier
+    db 0x0F, 0xA3, 0xCE        ; BT ESI, ECX
+    jnc fail                   ; CF should be 1 (bit 0 is 1)
+
+    ; BTC again - bit is now 1, complement to 0
+    db 0x0F, 0xBB, 0xCE        ; BTC ESI, ECX
+    jnc fail                   ; CF should be 1 (bit was 1)
+
+    ; Verify bit 0 is now 0 again (use BT instead of TEST)
+    db 0x0F, 0xA3, 0xCE        ; BT ESI, ECX
+    jc fail                    ; CF should be 0 (bit 0 is 0)
+
+    ; =========================================================================
+    ; Test 5: BT r/m32, imm8 (0F BA /4)
+    ; =========================================================================
+    mov eax, 0x00008000        ; Bit 15 set
+
+    ; BT EAX, 15 - test bit 15
+    db 0x0F, 0xBA, 0xE0, 0x0F  ; BT EAX, 15 (mod=11, /4, rm=EAX, imm8=15)
+    jnc fail                   ; CF should be 1
+
+    ; BT EAX, 14 - test bit 14 (should be 0)
+    db 0x0F, 0xBA, 0xE0, 0x0E  ; BT EAX, 14
+    jc fail                    ; CF should be 0
+
+    ; =========================================================================
+    ; Test 6: BTS r/m32, imm8 (0F BA /5)
+    ; =========================================================================
+    mov ebx, 0x00000000
+
+    ; BTS EBX, 7 - set bit 7
+    db 0x0F, 0xBA, 0xEB, 0x07  ; BTS EBX, 7 (mod=11, /5, rm=EBX, imm8=7)
+    jc fail                    ; CF should be 0 (was clear)
+
+    cmp ebx, 0x00000080        ; bit 7 = 0x80
+    jne fail
+
+    ; =========================================================================
+    ; Test 7: BTR r/m32, imm8 (0F BA /6)
+    ; =========================================================================
+    mov ecx, 0xFFFFFFFF
+
+    ; BTR ECX, 31 - clear bit 31
+    db 0x0F, 0xBA, 0xF1, 0x1F  ; BTR ECX, 31 (mod=11, /6, rm=ECX, imm8=31)
+    jnc fail                   ; CF should be 1 (was set)
+
+    cmp ecx, 0x7FFFFFFF        ; bit 31 cleared
+    jne fail
+
+    ; =========================================================================
+    ; Test 8: BTC r/m32, imm8 (0F BA /7)
+    ; =========================================================================
+    mov edx, 0x00000000
+
+    ; BTC EDX, 16 - complement bit 16 (0->1)
+    db 0x0F, 0xBA, 0xFA, 0x10  ; BTC EDX, 16 (mod=11, /7, rm=EDX, imm8=16)
+    jc fail                    ; CF should be 0 (was clear)
+
+    cmp edx, 0x00010000        ; bit 16 set
+    jne fail
+
+    ; =========================================================================
+    ; All tests passed
+    ; =========================================================================
+    mov eax, 0xCAFE            ; Success marker
+    hlt
+
+fail:
+    mov eax, 0xDEAD            ; Failure marker
+    hlt

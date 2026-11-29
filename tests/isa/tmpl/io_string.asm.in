@@ -1,0 +1,134 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: String I/O instructions
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; INSB/INSW/INSD: Input string from port
+; OUTSB/OUTSW/OUTSD: Output string to port
+;
+; Note: These tests write to POST port 0x80
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    cld                     ; Forward direction
+
+    ; =========================================
+    ; Test 1: OUTSB - Output byte string
+    ; =========================================
+    ; Set up source buffer
+@IF_OP16@    mov byte [0x1000], 0x11
+@IF_OP16@    mov byte [0x1001], 0x22
+@IF_OP16@    mov byte [0x1002], 0x33
+@IF_OP16@    mov si, 0x1000
+@IF_OP16@    mov dx, 0x80            ; POST port
+@IF_OP16@    outsb                   ; Output [DS:SI] to port DX, SI++
+@IF_OP16@    cmp si, 0x1001          ; SI should advance
+@IF_OP32@    mov byte [0x1000], 0x11
+@IF_OP32@    mov byte [0x1001], 0x22
+@IF_OP32@    mov byte [0x1002], 0x33
+@IF_OP32@    mov esi, 0x1000
+@IF_OP32@    mov dx, 0x80            ; POST port
+@IF_OP32@    outsb                   ; Output [DS:ESI] to port DX, ESI++
+@IF_OP32@    cmp esi, 0x1001         ; ESI should advance
+    jne near fail
+
+    ; =========================================
+    ; Test 2: OUTSW/OUTSD - Output word/dword string
+    ; =========================================
+@IF_OP16@    mov word [0x1100], 0x4455
+@IF_OP16@    mov si, 0x1100
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    outsw                   ; Output word
+@IF_OP16@    cmp si, 0x1102          ; SI advances by 2
+@IF_OP32@    mov dword [0x1100], 0x44556677
+@IF_OP32@    mov esi, 0x1100
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    outsd                   ; Output dword
+@IF_OP32@    cmp esi, 0x1104         ; ESI advances by 4
+    jne near fail
+
+    ; =========================================
+    ; Test 3: INSB - Input byte string
+    ; =========================================
+@IF_OP16@    mov di, 0x1200          ; Destination buffer
+@IF_OP16@    mov dx, 0x80            ; POST port
+@IF_OP16@    insb                    ; Input from port DX to [ES:DI], DI++
+@IF_OP16@    cmp di, 0x1201          ; DI should advance
+@IF_OP32@    mov edi, 0x1200         ; Destination buffer
+@IF_OP32@    mov dx, 0x80            ; POST port
+@IF_OP32@    insb                    ; Input from port DX to [ES:EDI], EDI++
+@IF_OP32@    cmp edi, 0x1201         ; EDI should advance
+    jne near fail
+
+    ; =========================================
+    ; Test 4: INSW/INSD - Input word/dword string
+    ; =========================================
+@IF_OP16@    mov di, 0x1300
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    insw                    ; Input word
+@IF_OP16@    cmp di, 0x1302          ; DI advances by 2
+@IF_OP32@    mov edi, 0x1300
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    insd                    ; Input dword
+@IF_OP32@    cmp edi, 0x1304         ; EDI advances by 4
+    jne near fail
+
+    ; =========================================
+    ; Test 5: Backward direction (STD)
+    ; =========================================
+    std                     ; Backward direction
+@IF_OP16@    mov si, 0x1005
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    outsb
+@IF_OP16@    cmp si, 0x1004          ; SI decrements
+@IF_OP32@    mov esi, 0x1005
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    outsb
+@IF_OP32@    cmp esi, 0x1004         ; ESI decrements
+    jne near fail
+    cld                     ; Restore forward
+
+    ; =========================================
+    ; Test 6: Multiple OUTS (simulating REP)
+    ; =========================================
+@IF_OP16@    mov byte [0x1400], 0xAA
+@IF_OP16@    mov byte [0x1401], 0xBB
+@IF_OP16@    mov byte [0x1402], 0xCC
+@IF_OP16@    mov si, 0x1400
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    outsb                   ; First byte
+@IF_OP16@    outsb                   ; Second byte
+@IF_OP16@    outsb                   ; Third byte
+@IF_OP16@    cmp si, 0x1403          ; SI should be 0x1400 + 3
+@IF_OP32@    mov byte [0x1400], 0xAA
+@IF_OP32@    mov byte [0x1401], 0xBB
+@IF_OP32@    mov byte [0x1402], 0xCC
+@IF_OP32@    mov esi, 0x1400
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    outsb
+@IF_OP32@    outsb
+@IF_OP32@    outsb
+@IF_OP32@    cmp esi, 0x1403
+    jne near fail
+
+    ; =========================================
+    ; Test 7: Different port
+    ; =========================================
+@IF_OP16@    mov si, 0x1000
+@IF_OP16@    mov dx, 0x3F8           ; COM1
+@IF_OP16@    ; outsb                 ; Commented - may affect serial
+@IF_OP32@    mov esi, 0x1000
+@IF_OP32@    mov dx, 0x3F8           ; COM1
+@IF_OP32@    ; outsb                 ; Commented - may affect serial
+
+    ; All tests passed
+    hlt
+
+fail:
+    cld
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

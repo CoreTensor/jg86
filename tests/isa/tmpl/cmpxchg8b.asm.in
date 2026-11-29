@@ -1,0 +1,160 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CMPXCHG8B (Compare and Exchange 8 Bytes)
+; Tests CMPXCHG8B m64 instruction
+; Template: mode-variant (generates 16/, 32/)
+;
+; CMPXCHG8B operation:
+;   Compare EDX:EAX with m64
+;   If equal: ZF=1, store ECX:EBX to m64
+;   If not equal: ZF=0, load m64 to EDX:EAX
+;   Only ZF flag is affected
+;
+; Expected final state:
+;   EAX = test count (4 if all pass)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    mov esi, 0x1000         ; Memory location for 64-bit tests
+    xor eax, eax            ; Clear EAX (will be test counter)
+
+    ; =========================================
+    ; Test 1: Simple CMPXCHG8B no-match test only
+    ; Store known values, verify EDX:EAX gets loaded
+    ; =========================================
+    ; Store 0x0000000200000001 to memory
+    mov dword [esi], 0x00000001     ; Low dword
+    mov dword [esi+4], 0x00000002   ; High dword
+
+    ; Set EDX:EAX to NOT match
+    mov eax, 0xFFFFFFFF             ; Low dword (doesn't match)
+    mov edx, 0xFFFFFFFF             ; High dword (doesn't match)
+
+    ; Set ECX:EBX (won't be used)
+    mov ebx, 0x12345678
+    mov ecx, 0x9ABCDEF0
+
+    cmpxchg8b [esi]                 ; Should NOT match: EDX:EAX = m64, ZF=0
+
+    ; Check ZF was cleared (must check BEFORE any CMP which modifies ZF)
+    jz test1_fail
+
+    ; After no-match: EAX should be 0x00000001, EDX should be 0x00000002
+    ; Check EAX first
+    cmp eax, 0x00000001
+    jne test1_fail
+    ; Check EDX
+    cmp edx, 0x00000002
+    jne test1_fail
+
+    mov eax, 1                      ; Test 1 passed
+    jmp test2_start
+
+test1_fail:
+    mov eax, 0                      ; Test 1 failed
+
+test2_start:
+    ; =========================================
+    ; Test 2: CMPXCHG8B - match (ZF=1, store ECX:EBX)
+    ; =========================================
+    push eax
+
+    ; Store 0x0000000400000003 to memory
+    mov dword [esi], 0x00000003     ; Low dword
+    mov dword [esi+4], 0x00000004   ; High dword
+
+    ; Set EDX:EAX to match
+    mov eax, 0x00000003
+    mov edx, 0x00000004
+
+    ; Set ECX:EBX to new value
+    mov ebx, 0x00000005             ; New low dword
+    mov ecx, 0x00000006             ; New high dword
+
+    cmpxchg8b [esi]                 ; Should match: m64 = ECX:EBX, ZF=1
+
+    jnz test2_fail                  ; ZF should be set
+
+    ; Verify memory was updated
+    cmp dword [esi], 0x00000005
+    jne test2_fail
+    cmp dword [esi+4], 0x00000006
+    jne test2_fail
+
+    pop eax
+    add eax, 1
+    jmp test3_start
+
+test2_fail:
+    pop eax
+
+test3_start:
+    ; =========================================
+    ; Test 3: Another no-match to verify EDX is written
+    ; =========================================
+    push eax
+
+    ; Store values to memory
+    mov dword [esi], 0xAAAAAAAA     ; Low dword
+    mov dword [esi+4], 0xBBBBBBBB   ; High dword
+
+    ; Set EDX:EAX to NOT match
+    mov eax, 0x00000000
+    mov edx, 0x00000000
+
+    mov ebx, 0x11111111
+    mov ecx, 0x22222222
+
+    cmpxchg8b [esi]                 ; Should NOT match
+
+    jz test3_fail                   ; ZF should be clear
+
+    ; Verify EDX:EAX was loaded
+    cmp eax, 0xAAAAAAAA
+    jne test3_fail
+    cmp edx, 0xBBBBBBBB
+    jne test3_fail
+
+    pop eax
+    add eax, 1
+    jmp test4_start
+
+test3_fail:
+    pop eax
+
+test4_start:
+    ; =========================================
+    ; Test 4: Boundary value match
+    ; =========================================
+    push eax
+
+    mov dword [esi], 0xFFFFFFFF
+    mov dword [esi+4], 0xFFFFFFFF
+
+    mov eax, 0xFFFFFFFF
+    mov edx, 0xFFFFFFFF
+    mov ebx, 0x00000000
+    mov ecx, 0x00000000
+
+    cmpxchg8b [esi]
+
+    jnz test4_fail
+
+    cmp dword [esi], 0x00000000
+    jne test4_fail
+    cmp dword [esi+4], 0x00000000
+    jne test4_fail
+
+    pop eax
+    add eax, 1
+    jmp done
+
+test4_fail:
+    pop eax
+
+done:
+    ; EAX = 4 if all tests passed
+    hlt

@@ -1,0 +1,54 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: VERR/VERW (Verify Segment Readable/Writable)
+; Template: mode-variant (generates 16/, 32/)
+;
+; VERR: Sets ZF=1 if segment is readable
+; VERW: Sets ZF=1 if segment is writable
+; Opcode: 0F 00 /4 (VERR), 0F 00 /5 (VERW)
+;
+; Note: These are protected mode instructions requiring valid GDT.
+; 16-bit real mode test is in QUIRKS (no segment descriptors to verify).
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test 1: VERR with DS (data segment - should be readable)
+    mov bx, ds
+    verr bx
+    jnz fail                ; ZF=1 if readable, jnz = jump if ZF=0
+
+    ; Test 2: VERR with CS (code segment - should be readable if R bit set)
+    mov bx, cs
+    verr bx
+    jnz fail                ; CS should be readable
+
+    ; Test 3: VERR with null selector (should fail)
+    xor bx, bx
+    verr bx
+    jz fail                 ; ZF=0 for null selector, jz = jump if ZF=1
+
+    ; Test 4: VERW with DS (data segment - should be writable)
+    mov bx, ds
+    verw bx
+    jnz fail                ; ZF=1 if writable
+
+    ; Test 5: VERW with CS (code segment - should NOT be writable)
+    mov bx, cs
+    verw bx
+    jz fail                 ; ZF=0 for code segment, jz = jump if ZF=1
+
+    ; Test 6: VERW with null selector (should fail)
+    xor bx, bx
+    verw bx
+    jz fail                 ; ZF=0 for null selector
+
+    ; All tests passed
+    mov eax, 0xCCCCCCCC
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt

@@ -1,0 +1,156 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: PUSHA/POPA/PUSHF/POPF operations
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; PUSHA/PUSHAD: Push all general registers
+; POPA/POPAD: Pop all general registers
+; PUSHF/PUSHFD: Push flags
+; POPF/POPFD: Pop flags
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize SP
+@IF16@    mov sp, 0x1000
+
+    ; =========================================
+    ; Test 1: PUSHA/POPA preserves registers
+    ; =========================================
+    ; Set up known register values
+@IF_OP16@    mov ax, 0x1111
+@IF_OP16@    mov cx, 0x2222
+@IF_OP16@    mov dx, 0x3333
+@IF_OP16@    mov bx, 0x4444
+@IF_OP16@    mov bp, 0x5555
+@IF_OP16@    mov si, 0x6666
+@IF_OP16@    mov di, 0x7777
+@IF_OP32@    mov eax, 0x11111111
+@IF_OP32@    mov ecx, 0x22222222
+@IF_OP32@    mov edx, 0x33333333
+@IF_OP32@    mov ebx, 0x44444444
+@IF_OP32@    mov ebp, 0x55555555
+@IF_OP32@    mov esi, 0x66666666
+@IF_OP32@    mov edi, 0x77777777
+
+    ; Push all
+@IF_OP16@    pusha
+@IF_OP32@    pushad
+
+    ; Corrupt registers
+@IF_OP16@    xor ax, ax
+@IF_OP16@    xor cx, cx
+@IF_OP16@    xor dx, dx
+@IF_OP16@    xor bx, bx
+@IF_OP16@    xor bp, bp
+@IF_OP16@    xor si, si
+@IF_OP16@    xor di, di
+@IF_OP32@    xor eax, eax
+@IF_OP32@    xor ecx, ecx
+@IF_OP32@    xor edx, edx
+@IF_OP32@    xor ebx, ebx
+@IF_OP32@    xor ebp, ebp
+@IF_OP32@    xor esi, esi
+@IF_OP32@    xor edi, edi
+
+    ; Pop all
+@IF_OP16@    popa
+@IF_OP32@    popad
+
+    ; Verify registers restored
+@IF_OP16@    cmp ax, 0x1111
+@IF_OP32@    cmp eax, 0x11111111
+    jne near fail
+
+@IF_OP16@    cmp cx, 0x2222
+@IF_OP32@    cmp ecx, 0x22222222
+    jne near fail
+
+@IF_OP16@    cmp dx, 0x3333
+@IF_OP32@    cmp edx, 0x33333333
+    jne near fail
+
+@IF_OP16@    cmp bx, 0x4444
+@IF_OP32@    cmp ebx, 0x44444444
+    jne near fail
+
+@IF_OP16@    cmp bp, 0x5555
+@IF_OP32@    cmp ebp, 0x55555555
+    jne near fail
+
+@IF_OP16@    cmp si, 0x6666
+@IF_OP32@    cmp esi, 0x66666666
+    jne near fail
+
+@IF_OP16@    cmp di, 0x7777
+@IF_OP32@    cmp edi, 0x77777777
+    jne near fail
+
+    ; =========================================
+    ; Test 2: PUSHF/POPF preserves flags
+    ; =========================================
+    ; Set CF and ZF
+    stc                     ; Set CF
+@IF_OP16@    mov ax, 0
+@IF_OP16@    cmp ax, ax              ; Set ZF
+@IF_OP32@    mov eax, 0
+@IF_OP32@    cmp eax, eax            ; Set ZF
+
+    ; Push flags
+@IF_OP16@    pushf
+@IF_OP32@    pushfd
+
+    ; Clear flags by doing an operation
+@IF_OP16@    mov ax, 1
+@IF_OP16@    add ax, 1               ; Clears ZF, CF
+@IF_OP32@    mov eax, 1
+@IF_OP32@    add eax, 1              ; Clears ZF, CF
+
+    ; Pop flags
+@IF_OP16@    popf
+@IF_OP32@    popfd
+
+    ; Verify ZF is restored
+    jnz near fail           ; ZF should be set
+
+    ; =========================================
+    ; Test 3: PUSHA stack layout verification
+    ; =========================================
+    ; PUSHA pushes in order: AX, CX, DX, BX, SP(original), BP, SI, DI
+@IF_OP16@    mov ax, 0xAAAA
+@IF_OP16@    mov cx, 0xBBBB
+@IF_OP16@    mov dx, 0xCCCC
+@IF_OP16@    mov bx, 0xDDDD
+@IF_OP16@    mov bp, 0xEEEE
+@IF_OP16@    mov si, 0x1234
+@IF_OP16@    mov di, 0x5678
+@IF_OP16@    pusha
+@IF_OP16@    ; DI is at [SP], SI at [SP+2], BP at [SP+4], etc.
+@IF_OP16@    pop ax                  ; Should be DI = 0x5678
+@IF_OP16@    cmp ax, 0x5678
+@IF_OP32@    mov eax, 0xAAAAAAAA
+@IF_OP32@    mov ecx, 0xBBBBBBBB
+@IF_OP32@    mov edx, 0xCCCCCCCC
+@IF_OP32@    mov ebx, 0xDDDDDDDD
+@IF_OP32@    mov ebp, 0xEEEEEEEE
+@IF_OP32@    mov esi, 0x12345678
+@IF_OP32@    mov edi, 0x9ABCDEF0
+@IF_OP32@    pushad
+@IF_OP32@    ; EDI is at [ESP], ESI at [ESP+4], EBP at [ESP+8], etc.
+@IF_OP32@    pop eax                 ; Should be EDI = 0x9ABCDEF0
+@IF_OP32@    cmp eax, 0x9ABCDEF0
+    jne near fail
+
+    ; Clean up rest of stack
+@IF_OP16@    add sp, 14              ; 7 more words
+@IF_OP32@    add esp, 28             ; 7 more dwords
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

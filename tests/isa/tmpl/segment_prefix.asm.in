@@ -1,0 +1,71 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Segment Override Prefixes
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests ES: and SS: segment override prefixes.
+; Assumes flat memory model with all segment bases at 0.
+; The purpose is to verify prefix bytes are correctly parsed
+; and memory accesses use the overridden segment.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@start:
+    ; Set up ESP for stack segment test
+@IF16@    mov esp, 0x1000
+
+    ; Store test values
+@IF16@    mov dword [0x100], 0xDEADBEEF
+@IF16@    mov dword [0x104], 0xCAFEBABE
+@IF32@    mov dword [0x100], 0xDEADBEEF
+@IF32@    mov dword [0x104], 0xCAFEBABE
+
+    ; Load via ES: prefix (segment override)
+    ; ES: MOV EAX, [0x100]
+    db 0x26                 ; ES: prefix
+@IF16@    mov eax, [0x100]
+@IF32@    mov eax, [0x100]
+
+    ; Verify value loaded via ES:
+    cmp eax, 0xDEADBEEF
+    jne fail
+
+    ; Load via SS: prefix
+    ; SS: MOV EBX, [0x104]
+    db 0x36                 ; SS: prefix
+@IF16@    mov ebx, [0x104]
+@IF32@    mov ebx, [0x104]
+
+    ; Verify value loaded via SS:
+    cmp ebx, 0xCAFEBABE
+    jne fail
+
+    ; Test DS: prefix (default, should work same as no prefix)
+    db 0x3E                 ; DS: prefix
+@IF16@    mov ecx, [0x100]
+@IF32@    mov ecx, [0x100]
+
+    cmp ecx, 0xDEADBEEF
+    jne fail
+
+    ; Test CS: prefix (code segment, readable in most cases)
+    db 0x2E                 ; CS: prefix
+@IF16@    mov edx, [0x100]
+@IF32@    mov edx, [0x100]
+
+    ; Note: CS override may not work in all scenarios
+    ; but the prefix parsing should be tested
+
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt
+
+; Expected:
+;   EAX = 0xDEADBEEF
+;   EBX = 0xCAFEBABE
+;   ECX = 0xDEADBEEF

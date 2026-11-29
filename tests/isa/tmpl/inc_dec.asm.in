@@ -1,0 +1,136 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: INC/DEC operations
+; Tests INC/DEC r instructions and flag behavior
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; Expected behavior:
+;   INC: adds 1, updates ZF/SF/OF/PF, preserves CF
+;   DEC: subtracts 1, updates ZF/SF/OF/PF, preserves CF
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test basic INC
+@IF_OP16@    mov ax, 0               ; AX = 0
+@IF_OP16@    inc ax                  ; AX = 1
+@IF_OP16@    inc ax                  ; AX = 2
+@IF_OP32@    mov eax, 0              ; EAX = 0
+@IF_OP32@    inc eax                 ; EAX = 1
+@IF_OP32@    inc eax                 ; EAX = 2
+
+    ; Test INC on different registers
+@IF_OP16@    mov cx, 10              ; CX = 10
+@IF_OP16@    inc cx                  ; CX = 11
+@IF_OP16@    mov dx, 100             ; DX = 100
+@IF_OP16@    inc dx                  ; DX = 101
+@IF_OP32@    mov ecx, 10             ; ECX = 10
+@IF_OP32@    inc ecx                 ; ECX = 11
+@IF_OP32@    mov edx, 100            ; EDX = 100
+@IF_OP32@    inc edx                 ; EDX = 101
+
+    ; Test basic DEC
+@IF_OP16@    mov bx, 5               ; BX = 5
+@IF_OP16@    dec bx                  ; BX = 4
+@IF_OP16@    dec bx                  ; BX = 3
+@IF_OP32@    mov ebx, 5              ; EBX = 5
+@IF_OP32@    dec ebx                 ; EBX = 4
+@IF_OP32@    dec ebx                 ; EBX = 3
+
+    ; Test DEC to zero (ZF=1)
+@IF_OP16@    mov ax, 1
+@IF_OP16@    dec ax                  ; AX = 0, ZF=1
+@IF_OP32@    mov eax, 1
+@IF_OP32@    dec eax                 ; EAX = 0, ZF=1
+
+    ; Test INC from -1 to 0 (ZF=1)
+@IF_OP16@    mov ax, 0xFFFF          ; AX = -1
+@IF_OP16@    inc ax                  ; AX = 0, ZF=1
+@IF_OP32@    mov eax, 0xFFFFFFFF     ; EAX = -1
+@IF_OP32@    inc eax                 ; EAX = 0, ZF=1
+
+    ; Test DEC from 0 to -1 (SF=1)
+@IF_OP16@    mov ax, 0
+@IF_OP16@    dec ax                  ; AX = 0xFFFF, SF=1
+@IF_OP32@    mov eax, 0
+@IF_OP32@    dec eax                 ; EAX = 0xFFFFFFFF, SF=1
+
+    ; Test INC overflow (0x7FFF/0x7FFFFFFF -> 0x8000/0x80000000, OF=1)
+@IF_OP16@    mov ax, 0x7FFF
+@IF_OP16@    inc ax                  ; AX = 0x8000, OF=1
+@IF_OP32@    mov eax, 0x7FFFFFFF
+@IF_OP32@    inc eax                 ; EAX = 0x80000000, OF=1
+
+    ; Test DEC overflow (0x8000/0x80000000 -> 0x7FFF/0x7FFFFFFF, OF=1)
+@IF_OP16@    mov ax, 0x8000
+@IF_OP16@    dec ax                  ; AX = 0x7FFF, OF=1
+@IF_OP32@    mov eax, 0x80000000
+@IF_OP32@    dec eax                 ; EAX = 0x7FFFFFFF, OF=1
+
+    ; Test CF preservation: set CF with ADD that overflows
+@IF_OP16@    mov ax, 0xFFFF
+@IF_OP16@    add ax, 1               ; AX = 0, CF=1
+@IF_OP16@    mov bx, 5
+@IF_OP16@    inc bx                  ; BX = 6, CF should still be 1
+@IF_OP16@    dec bx                  ; BX = 5, CF should still be 1
+@IF_OP32@    mov eax, 0xFFFFFFFF
+@IF_OP32@    add eax, 1              ; EAX = 0, CF=1
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    inc ebx                 ; EBX = 6, CF should still be 1
+@IF_OP32@    dec ebx                 ; EBX = 5, CF should still be 1
+
+    ; Test all register encodings
+@IF_OP16@    mov ax, 0               ; AX = 0
+@IF_OP16@    mov cx, 0               ; CX = 0
+@IF_OP16@    mov dx, 0               ; DX = 0
+@IF_OP16@    mov bx, 0               ; BX = 0
+@IF_OP16@    mov sp, 0x1000          ; SP = 0x1000 (reasonable stack)
+@IF_OP16@    mov bp, 0               ; BP = 0
+@IF_OP16@    mov si, 0               ; SI = 0
+@IF_OP16@    mov di, 0               ; DI = 0
+@IF_OP32@    mov eax, 0              ; EAX = 0
+@IF_OP32@    mov ecx, 0              ; ECX = 0
+@IF_OP32@    mov edx, 0              ; EDX = 0
+@IF_OP32@    mov ebx, 0              ; EBX = 0
+@IF_OP32@    mov esp, 0x1000         ; ESP = 0x1000 (reasonable stack)
+@IF_OP32@    mov ebp, 0              ; EBP = 0
+@IF_OP32@    mov esi, 0              ; ESI = 0
+@IF_OP32@    mov edi, 0              ; EDI = 0
+
+@IF_OP16@    inc ax                  ; AX = 1
+@IF_OP16@    inc cx                  ; CX = 1
+@IF_OP16@    inc dx                  ; DX = 1
+@IF_OP16@    inc bx                  ; BX = 1
+@IF_OP16@    inc sp                  ; SP = 0x1001
+@IF_OP16@    inc bp                  ; BP = 1
+@IF_OP16@    inc si                  ; SI = 1
+@IF_OP16@    inc di                  ; DI = 1
+@IF_OP32@    inc eax                 ; EAX = 1
+@IF_OP32@    inc ecx                 ; ECX = 1
+@IF_OP32@    inc edx                 ; EDX = 1
+@IF_OP32@    inc ebx                 ; EBX = 1
+@IF_OP32@    inc esp                 ; ESP = 0x1001
+@IF_OP32@    inc ebp                 ; EBP = 1
+@IF_OP32@    inc esi                 ; ESI = 1
+@IF_OP32@    inc edi                 ; EDI = 1
+
+@IF_OP16@    dec ax                  ; AX = 0
+@IF_OP16@    dec cx                  ; CX = 0
+@IF_OP16@    dec dx                  ; DX = 0
+@IF_OP16@    dec bx                  ; BX = 0
+@IF_OP16@    dec sp                  ; SP = 0x1000
+@IF_OP16@    dec bp                  ; BP = 0
+@IF_OP16@    dec si                  ; SI = 0
+@IF_OP16@    dec di                  ; DI = 0
+@IF_OP32@    dec eax                 ; EAX = 0
+@IF_OP32@    dec ecx                 ; ECX = 0
+@IF_OP32@    dec edx                 ; EDX = 0
+@IF_OP32@    dec ebx                 ; EBX = 0
+@IF_OP32@    dec esp                 ; ESP = 0x1000
+@IF_OP32@    dec ebp                 ; EBP = 0
+@IF_OP32@    dec esi                 ; ESI = 0
+@IF_OP32@    dec edi                 ; EDI = 0
+
+    hlt

@@ -1,0 +1,269 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU conditional move (FCMOVcc)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests all 8 FCMOVcc variants:
+;   DA: FCMOVB (CF=1), FCMOVE (ZF=1), FCMOVBE (CF|ZF), FCMOVU (PF=1)
+;   DB: FCMOVNB (CF=0), FCMOVNE (ZF=0), FCMOVNBE (!CF&!ZF), FCMOVNU (PF=0)
+;
+; Each test verifies both the "move" and "no-move" cases.
+; EBX tracks test number on failure.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; Float constants
+    mov dword [0x1000], 0x3F800000  ; 1.0
+    mov dword [0x1004], 0x40000000  ; 2.0
+
+    ; =========================================
+    ; Test 1: FCMOVB - Move if below (CF=1)
+    ;         Condition true: should move ST(1) -> ST(0)
+    ; =========================================
+    mov ebx, 1
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    stc                     ; Set CF=1
+    fcmovb st0, st1         ; CF=1 => move: ST(0) = 1.0
+    fst dword [0x1100]
+    mov eax, [0x1100]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 2: FCMOVB - No move (CF=0)
+    ; =========================================
+    mov ebx, 2
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    clc                     ; Clear CF
+    fcmovb st0, st1         ; CF=0 => no move: ST(0) stays 2.0
+    fst dword [0x1104]
+    mov eax, [0x1104]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 3: FCMOVE - Move if equal (ZF=1)
+    ; =========================================
+    mov ebx, 3
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    xor eax, eax            ; Set ZF=1
+    fcmove st0, st1         ; ZF=1 => move: ST(0) = 1.0
+    fst dword [0x1108]
+    mov eax, [0x1108]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 4: FCMOVE - No move (ZF=0)
+    ; =========================================
+    mov ebx, 4
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    mov eax, 1
+    test eax, eax           ; Clear ZF (1 != 0)
+    fcmove st0, st1         ; ZF=0 => no move: ST(0) stays 2.0
+    fst dword [0x110C]
+    mov eax, [0x110C]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 5: FCMOVBE - Move if below or equal (CF=1 or ZF=1)
+    ;         Use CF=1, ZF=0
+    ; =========================================
+    mov ebx, 5
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    stc                     ; CF=1
+    fcmovbe st0, st1        ; CF=1 => move: ST(0) = 1.0
+    fst dword [0x1110]
+    mov eax, [0x1110]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 6: FCMOVBE - No move (CF=0 and ZF=0)
+    ; =========================================
+    mov ebx, 6
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    mov eax, 1
+    cmp eax, 0              ; CF=0, ZF=0 (1 > 0)
+    fcmovbe st0, st1        ; CF=0 and ZF=0 => no move: ST(0) stays 2.0
+    fst dword [0x1114]
+    mov eax, [0x1114]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 7: FCMOVU - Move if unordered (PF=1)
+    ;         Use a comparison that produces PF=1
+    ; =========================================
+    mov ebx, 7
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    ; Set PF=1: result with even number of set bits
+    mov al, 0
+    test al, al             ; AL=0 => ZF=1, PF=1
+    fcmovu st0, st1         ; PF=1 => move: ST(0) = 1.0
+    fst dword [0x1118]
+    mov eax, [0x1118]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 8: FCMOVU - No move (PF=0)
+    ; =========================================
+    mov ebx, 8
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    ; Set PF=0: result with odd number of set bits
+    mov al, 1
+    test al, al             ; AL=1 => PF=0
+    fcmovu st0, st1         ; PF=0 => no move: ST(0) stays 2.0
+    fst dword [0x111C]
+    mov eax, [0x111C]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 9: FCMOVNB - Move if not below (CF=0)
+    ; =========================================
+    mov ebx, 9
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    clc                     ; Clear CF
+    fcmovnb st0, st1        ; CF=0 => move: ST(0) = 1.0
+    fst dword [0x1120]
+    mov eax, [0x1120]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 10: FCMOVNB - No move (CF=1)
+    ; =========================================
+    mov ebx, 10
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    stc                     ; Set CF=1
+    fcmovnb st0, st1        ; CF=1 => no move: ST(0) stays 2.0
+    fst dword [0x1124]
+    mov eax, [0x1124]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 11: FCMOVNE - Move if not equal (ZF=0)
+    ; =========================================
+    mov ebx, 11
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    mov eax, 1
+    test eax, eax           ; ZF=0
+    fcmovne st0, st1        ; ZF=0 => move: ST(0) = 1.0
+    fst dword [0x1128]
+    mov eax, [0x1128]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 12: FCMOVNE - No move (ZF=1)
+    ; =========================================
+    mov ebx, 12
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    xor eax, eax            ; ZF=1
+    fcmovne st0, st1        ; ZF=1 => no move: ST(0) stays 2.0
+    fst dword [0x112C]
+    mov eax, [0x112C]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 13: FCMOVNBE - Move (CF=0 and ZF=0)
+    ; =========================================
+    mov ebx, 13
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    mov eax, 1
+    cmp eax, 0              ; CF=0, ZF=0
+    fcmovnbe st0, st1       ; CF=0 and ZF=0 => move: ST(0) = 1.0
+    fst dword [0x1130]
+    mov eax, [0x1130]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 14: FCMOVNBE - No move (ZF=1)
+    ; =========================================
+    mov ebx, 14
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    xor eax, eax            ; ZF=1
+    fcmovnbe st0, st1       ; ZF=1 => no move: ST(0) stays 2.0
+    fst dword [0x1134]
+    mov eax, [0x1134]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 15: FCMOVNU - Move if not unordered (PF=0)
+    ; =========================================
+    mov ebx, 15
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    mov al, 1
+    test al, al             ; PF=0
+    fcmovnu st0, st1        ; PF=0 => move: ST(0) = 1.0
+    fst dword [0x1138]
+    mov eax, [0x1138]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 16: FCMOVNU - No move (PF=1)
+    ; =========================================
+    mov ebx, 16
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    mov al, 0
+    test al, al             ; PF=1
+    fcmovnu st0, st1        ; PF=1 => no move: ST(0) stays 2.0
+    fst dword [0x113C]
+    mov eax, [0x113C]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; All tests passed - store 1.0 in EAX as success marker
+    mov eax, [0x1000]       ; EAX = 0x3F800000 (1.0)
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

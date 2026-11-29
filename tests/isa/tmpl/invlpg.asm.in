@@ -1,0 +1,37 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: INVLPG - Invalidate TLB Entry
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; INVLPG invalidates the TLB entry for the specified address.
+; In real mode or without paging, behaves as NOP-like.
+; Tests that the instruction executes without crashing.
+;
+; Expected final state:
+;   ECX = 0x50415353 ("PASS")
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test INVLPG with direct address [0x1000]
+    invlpg [0x1000]
+
+@IF16@    ; Test INVLPG with base register [BX] - 16-bit addressing
+@IF16@    mov bx, 0x2000
+@IF16@    invlpg [bx]
+@IF16@
+@IF16@    ; Test INVLPG with base+disp [BX+0x100]
+@IF16@    invlpg [bx+0x100]
+
+@IF32@    ; Test INVLPG with base register [EBX] - 32-bit addressing
+@IF32@    mov ebx, 0x2000
+@IF32@    invlpg [ebx]
+@IF32@
+@IF32@    ; Test INVLPG with base+disp [EBX+0x100]
+@IF32@    invlpg [ebx+0x100]
+
+    ; If we get here, instruction executed without crashing
+    mov ecx, 0x50415353  ; "PASS"
+    hlt

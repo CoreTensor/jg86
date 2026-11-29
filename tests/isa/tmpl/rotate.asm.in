@@ -1,0 +1,142 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: ROL/ROR/RCL/RCR rotate instructions
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; ROL: Rotate left
+; ROR: Rotate right
+; RCL: Rotate left through carry
+; RCR: Rotate right through carry
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: ROL by 1
+    ; =========================================
+@IF_OP16@    mov ax, 0x8001          ; Bit 15 set, bit 0 set
+@IF_OP16@    rol ax, 1               ; Should become 0x0003, CF=1
+@IF_OP16@    cmp ax, 0x0003
+@IF_OP32@    mov eax, 0x80000001     ; Bit 31 set, bit 0 set
+@IF_OP32@    rol eax, 1              ; Should become 0x00000003, CF=1
+@IF_OP32@    cmp eax, 0x00000003
+    jne near fail
+
+    ; =========================================
+    ; Test 2: ROL by 4
+    ; =========================================
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    rol ax, 4               ; Should become 0x2341
+@IF_OP16@    cmp ax, 0x2341
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    rol eax, 4              ; Should become 0x23456781
+@IF_OP32@    cmp eax, 0x23456781
+    jne near fail
+
+    ; =========================================
+    ; Test 3: ROR by 1
+    ; =========================================
+@IF_OP16@    mov ax, 0x8001          ; Bit 15 set, bit 0 set
+@IF_OP16@    ror ax, 1               ; Should become 0xC000, CF=1
+@IF_OP16@    cmp ax, 0xC000
+@IF_OP32@    mov eax, 0x80000001     ; Bit 31 set, bit 0 set
+@IF_OP32@    ror eax, 1              ; Should become 0xC0000000, CF=1
+@IF_OP32@    cmp eax, 0xC0000000
+    jne near fail
+
+    ; =========================================
+    ; Test 4: ROR by 4
+    ; =========================================
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    ror ax, 4               ; Should become 0x4123
+@IF_OP16@    cmp ax, 0x4123
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    ror eax, 4              ; Should become 0x81234567
+@IF_OP32@    cmp eax, 0x81234567
+    jne near fail
+
+    ; =========================================
+    ; Test 5: RCL by 1 (CF=0)
+    ; =========================================
+    clc                     ; Clear carry
+@IF_OP16@    mov ax, 0x8000
+@IF_OP16@    rcl ax, 1               ; Should become 0x0000, CF=1
+@IF_OP16@    cmp ax, 0x0000
+@IF_OP32@    mov eax, 0x80000000
+@IF_OP32@    rcl eax, 1              ; Should become 0x00000000, CF=1
+@IF_OP32@    cmp eax, 0x00000000
+    jne near fail
+    jnc near fail           ; CF should be set
+
+    ; =========================================
+    ; Test 6: RCL by 1 (CF=1)
+    ; =========================================
+    stc                     ; Set carry
+@IF_OP16@    mov ax, 0x0001
+@IF_OP16@    rcl ax, 1               ; Should become 0x0003, CF=0
+@IF_OP16@    cmp ax, 0x0003
+@IF_OP32@    mov eax, 0x00000001
+@IF_OP32@    rcl eax, 1              ; Should become 0x00000003, CF=0
+@IF_OP32@    cmp eax, 0x00000003
+    jne near fail
+
+    ; =========================================
+    ; Test 7: RCR by 1 (CF=0)
+    ; =========================================
+    clc                     ; Clear carry
+@IF_OP16@    mov ax, 0x0001
+@IF_OP16@    rcr ax, 1               ; Should become 0x0000, CF=1
+@IF_OP16@    cmp ax, 0x0000
+@IF_OP32@    mov eax, 0x00000001
+@IF_OP32@    rcr eax, 1              ; Should become 0x00000000, CF=1
+@IF_OP32@    cmp eax, 0x00000000
+    jne near fail
+    jnc near fail           ; CF should be set
+
+    ; =========================================
+    ; Test 8: RCR by 1 (CF=1)
+    ; =========================================
+    stc                     ; Set carry
+@IF_OP16@    mov ax, 0x0002
+@IF_OP16@    rcr ax, 1               ; Should become 0x8001, CF=0
+@IF_OP16@    cmp ax, 0x8001
+@IF_OP32@    mov eax, 0x00000002
+@IF_OP32@    rcr eax, 1              ; Should become 0x80000001, CF=0
+@IF_OP32@    cmp eax, 0x80000001
+    jne near fail
+
+    ; =========================================
+    ; Test 9: ROL by CL
+    ; =========================================
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    mov cl, 8
+@IF_OP16@    rol ax, cl              ; Should become 0x3412
+@IF_OP16@    cmp ax, 0x3412
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    mov cl, 8
+@IF_OP32@    rol eax, cl             ; Should become 0x34567812
+@IF_OP32@    cmp eax, 0x34567812
+    jne near fail
+
+    ; =========================================
+    ; Test 10: ROR by CL
+    ; =========================================
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    mov cl, 8
+@IF_OP16@    ror ax, cl              ; Should become 0x3412
+@IF_OP16@    cmp ax, 0x3412
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    mov cl, 8
+@IF_OP32@    ror eax, cl             ; Should become 0x78123456
+@IF_OP32@    cmp eax, 0x78123456
+    jne near fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

@@ -1,0 +1,50 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOV CRx
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests control register read/write operations.
+; Opcodes: 0F 20 /r (MOV r32, CRn), 0F 22 /r (MOV CRn, r32)
+;
+; Expected final state:
+;   EAX = 0x00000010 (CR0 reset value, ET=1)
+;   EBX = 0x00000010 (CR0 read back)
+;   ECX = 0x12345xxx (CR3 value, page-aligned)
+;   EDX = 0x00000010 (CR4 value, PSE=1)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test 1: Read CR0 into EAX
+    ; CR0 reset value is 0x00000010 (ET bit set on i486+)
+    ; Opcode: 0F 20 C0 (MOV EAX, CR0)
+    db 0x0F, 0x20, 0xC0          ; MOV EAX, CR0
+
+    ; Test 2: Read CR0 into EBX (verify still same)
+    ; Opcode: 0F 20 C3 (MOV EBX, CR0)
+    db 0x0F, 0x20, 0xC3          ; MOV EBX, CR0
+
+    ; Test 3: Write to CR3 (page directory base)
+    ; Load value then write to CR3
+    ; Note: CR3 reserved bits (0-2, 5-11) should be cleared
+    mov ecx, 0x12345FFF
+    ; Opcode: 0F 22 D9 (MOV CR3, ECX)
+    db 0x0F, 0x22, 0xD9          ; MOV CR3, ECX
+
+    ; Test 4: Read CR3 back into ECX (verify bits cleared)
+    ; Opcode: 0F 20 D9 (MOV ECX, CR3)
+    db 0x0F, 0x20, 0xD9          ; MOV ECX, CR3
+    ; ECX should be 0x12345018 (reserved bits cleared)
+
+    ; Test 5: Write to CR4 (enable PSE)
+    mov edx, 0x00000010          ; PSE=1
+    ; Opcode: 0F 22 E2 (MOV CR4, EDX)
+    db 0x0F, 0x22, 0xE2          ; MOV CR4, EDX
+
+    ; Test 6: Read CR4 back into EDX
+    ; Opcode: 0F 20 E2 (MOV EDX, CR4)
+    db 0x0F, 0x20, 0xE2          ; MOV EDX, CR4
+
+    hlt

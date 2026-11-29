@@ -1,0 +1,166 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: SETcc (conditional set byte) validation
+; Tests all 16 conditional set byte opcodes with proper flag states
+; Template: opsize-invariant (generates 16/, 32/ only - SETcc is always byte)
+;
+; Strategy: Use CMP to set flags, then test each SETcc
+; Each successful SETcc sets a byte to 1, which we accumulate
+;
+; Expected final state:
+;   EAX = 16 (all 16 tests passed)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    mov eax, 0              ; counter
+    mov esi, 0x1000         ; memory for SETcc results
+
+    ; =========================================
+    ; Test 1: SETE/SETZ - Set if Zero Flag set
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, 5              ; ZF=1
+    sete [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 2: SETNE/SETNZ - Set if Zero Flag clear
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, 3              ; ZF=0
+    setne [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 3: SETB/SETC/SETNAE - Set if CF set (unsigned below)
+    ; =========================================
+    mov ebx, 3
+    cmp ebx, 5              ; CF=1
+    setb [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 4: SETAE/SETNB/SETNC - Set if CF clear
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, 3              ; CF=0
+    setae [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 5: SETBE/SETNA - Set if below or equal (CF=1 or ZF=1)
+    ; =========================================
+    mov ebx, 3
+    cmp ebx, 5              ; CF=1
+    setbe [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 6: SETA/SETNBE - Set if above (CF=0 and ZF=0)
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, 3              ; CF=0, ZF=0
+    seta [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 7: SETS - Set if Sign Flag set (negative)
+    ; =========================================
+    mov ebx, 3
+    cmp ebx, 5              ; SF=1
+    sets [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 8: SETNS - Set if Sign Flag clear (positive)
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, 3              ; SF=0
+    setns [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 9: SETL/SETNGE - Set if less (signed: SF != OF)
+    ; =========================================
+    mov ebx, -3
+    cmp ebx, 5              ; -3 < 5
+    setl [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 10: SETGE/SETNL - Set if greater or equal (signed: SF == OF)
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, -3             ; 5 >= -3
+    setge [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 11: SETLE/SETNG - Set if less or equal (ZF=1 or SF!=OF)
+    ; =========================================
+    mov ebx, 3
+    cmp ebx, 5              ; 3 <= 5
+    setle [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 12: SETG/SETNLE - Set if greater (ZF=0 and SF==OF)
+    ; =========================================
+    mov ebx, 5
+    cmp ebx, 3              ; 5 > 3
+    setg [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 13: SETO - Set if Overflow Flag set
+    ; =========================================
+    mov ebx, 0x7FFFFFFF
+    add ebx, 1              ; overflow
+    seto [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 14: SETNO - Set if Overflow Flag clear
+    ; =========================================
+    mov ebx, 5
+    add ebx, 3              ; no overflow
+    setno [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 15: SETP/SETPE - Set if Parity Flag set (even)
+    ; =========================================
+    mov ebx, 0
+    cmp ebx, 0              ; PF=1 (even)
+    setp [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; =========================================
+    ; Test 16: SETNP/SETPO - Set if Parity Flag clear (odd)
+    ; =========================================
+    mov ebx, 1
+    and ebx, 1              ; PF=0 (odd)
+    setnp [esi]
+    movzx edx, byte [esi]
+    add eax, edx
+
+    ; EAX should be 16 if all tests passed
+    hlt

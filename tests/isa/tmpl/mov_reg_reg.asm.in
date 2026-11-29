@@ -1,0 +1,33 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOV r, r
+; Tests register-to-register moves using ModR/M byte
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; Expected final state:
+;   16/:     AX=BX=CX=DX = 0x5678
+;   16-32/:  EAX=EBX=ECX=EDX = 0x12345678
+;   32/:     EAX=EBX=ECX=EDX = 0x12345678
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; First load a value into AX/EAX
+@IF_OP16@    mov ax, 0x5678          ; B8 78 56
+@IF_OP32@    mov eax, 0x12345678     ; [66] B8 78 56 34 12
+
+    ; MOV r/m, r (opcode 0x89)
+@IF_OP16@    mov bx, ax              ; 89 C3
+@IF_OP32@    mov ebx, eax            ; [66] 89 C3
+
+    ; MOV r, r/m (opcode 0x8B)
+@IF_OP16@    mov cx, ax              ; 8B C8
+@IF_OP32@    mov ecx, eax            ; [66] 8B C8
+
+    ; Chain: MOV DX/EDX, CX/ECX
+@IF_OP16@    mov dx, cx              ; 89 CA
+@IF_OP32@    mov edx, ecx            ; [66] 89 CA
+
+    hlt                             ; F4

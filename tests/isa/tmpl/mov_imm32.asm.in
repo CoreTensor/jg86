@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOV r, imm
+; Tests loading immediate values into registers
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; Expected final state:
+;   16/:     AX = 0xBEEF
+;   16-32/:  EAX = 0xDEADBEEF
+;   32/:     EAX = 0xDEADBEEF
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0xBEEF           ; B8 EF BE (3 bytes, 16-bit)
+@IF_OP32@    mov eax, 0xDEADBEEF      ; [66] B8 EF BE AD DE (5-6 bytes)
+    hlt                              ; F4

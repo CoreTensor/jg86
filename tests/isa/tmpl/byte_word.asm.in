@@ -1,0 +1,93 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Byte/Word operations (comprehensive)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests 8-bit register operations including:
+; - MOV r8, imm8 (B0-B7)
+; - MOV r8, r/m8 (8A)
+; - MOV r/m8, r8 (88)
+; - High byte registers (AH, CH, DH, BH)
+;
+; 8-bit register encoding:
+;   0-3: AL, CL, DL, BL (low bytes of EAX-EBX)
+;   4-7: AH, CH, DH, BH (high bytes of EAX-EBX)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Initialize registers to known values
+    mov eax, 0x11223344
+    mov ecx, 0x55667788
+    mov edx, 0x99AABBCC
+    mov ebx, 0xDDEEFF00
+
+    ; Test MOV AL, imm8 (0xB0) - should only modify low byte
+    mov al, 0xAA            ; EAX = 0x112233AA
+    mov esi, 0x112233AA
+    cmp eax, esi
+    jne fail
+
+    ; Test MOV CL, imm8 (0xB1)
+    mov cl, 0xBB            ; ECX = 0x556677BB
+    mov esi, 0x556677BB
+    cmp ecx, esi
+    jne fail
+
+    ; Test MOV DL, imm8 (0xB2)
+    mov dl, 0xCC            ; EDX = 0x99AABBCC (unchanged since DL was CC)
+    mov esi, 0x99AABBCC
+    cmp edx, esi
+    jne fail
+
+    ; Test MOV BL, imm8 (0xB3)
+    mov bl, 0xDD            ; EBX = 0xDDEEFFDD
+    mov esi, 0xDDEEFFDD
+    cmp ebx, esi
+    jne fail
+
+    ; Test MOV AH, imm8 (0xB4) - should modify high byte of AX
+    mov eax, 0x11223344     ; reset EAX
+    mov ah, 0xFF            ; EAX = 0x1122FF44
+    mov esi, 0x1122FF44
+    cmp eax, esi
+    jne fail
+
+    ; Test MOV CH, imm8 (0xB5)
+    mov ecx, 0x55667788     ; reset ECX
+    mov ch, 0xEE            ; ECX = 0x5566EE88
+    mov esi, 0x5566EE88
+    cmp ecx, esi
+    jne fail
+
+    ; Test MOV r8, r/m8 (0x8A) - register to register
+    mov eax, 0x11223344
+    mov ecx, 0x55667788
+    mov al, cl              ; AL = CL, EAX = 0x11223388
+    mov esi, 0x11223388
+    cmp eax, esi
+    jne fail
+
+    ; Test MOV r8, r/m8 with high byte source
+    mov eax, 0x11223344     ; reset
+    mov al, ch              ; AL = CH = 0x77, EAX = 0x11223377
+    mov esi, 0x11223377
+    cmp eax, esi
+    jne fail
+
+    ; Test MOV r/m8, r8 (0x88) - register to register
+    mov eax, 0x11223344
+    mov ecx, 0x55667788
+    mov cl, al              ; CL = AL = 0x44, ECX = 0x55667744
+    mov esi, 0x55667744
+    cmp ecx, esi
+    jne fail
+
+    ; Final state: all tests passed
+    hlt
+
+fail:
+    mov eax, 0xDEAD         ; Indicate failure
+    hlt

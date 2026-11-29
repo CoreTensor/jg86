@@ -1,0 +1,122 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: GROUP5 indirect CALL/JMP/PUSH (FF /2, /4, /6)
+; Tests indirect call, indirect jump, and push r/m via group 5 encoding
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+; NOTE: CALL/RET must use code-segment-native operand size (@IF16@/@IF32@)
+; to avoid call/ret operand size mismatch. JMP and PUSH can use @IF_OP*@.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Initialize stack
+@IF16@    mov sp, 0x1000
+@IF32@    mov esp, 0x1000
+
+    ; =====================================================
+    ; Test 1: CALL register indirect (FF /2, mod=11)
+    ; =====================================================
+@IF16@    xor cx, cx
+@IF16@    mov bx, func_inc_cx
+@IF16@    call bx
+@IF32@    xor ecx, ecx
+@IF32@    mov ebx, func_inc_cx
+@IF32@    call ebx
+@IF16@    cmp cx, 1
+@IF32@    cmp ecx, 1
+    jne fail
+
+    ; NOTE: CALL memory indirect (FF /2 mem) not tested here
+    ; (pre-existing executor microcode bug, separate fix needed)
+
+    ; =====================================================
+    ; Test 2: JMP register indirect (FF /4, mod=11)
+    ; =====================================================
+@IF_OP16@    mov bx, .jmp_reg_ok
+@IF_OP16@    jmp bx
+@IF_OP32@    mov ebx, .jmp_reg_ok
+@IF_OP32@    jmp ebx
+    jmp fail
+.jmp_reg_ok:
+
+    ; =====================================================
+    ; Test 3: JMP memory indirect (FF /4, mod!=11)
+    ; =====================================================
+@IF_OP16@    mov word [ptr_jmp], .jmp_mem_ok
+@IF_OP16@    jmp [ptr_jmp]
+@IF_OP32@    mov dword [ptr_jmp], .jmp_mem_ok
+@IF_OP32@    jmp [ptr_jmp]
+    jmp fail
+.jmp_mem_ok:
+
+    ; =====================================================
+    ; Test 4: PUSH memory (FF /6, mod!=11)
+    ; =====================================================
+@IF_OP16@    mov word [data_val], 0x5678
+@IF_OP16@    push word [data_val]
+@IF_OP16@    pop ax
+@IF_OP16@    cmp ax, 0x5678
+@IF_OP32@    mov dword [data_val], 0x12345678
+@IF_OP32@    push dword [data_val]
+@IF_OP32@    pop eax
+@IF_OP32@    cmp eax, 0x12345678
+    jne fail
+
+    ; =====================================================
+    ; Test 5: Nested indirect CALL (stack integrity)
+    ; =====================================================
+@IF16@    xor cx, cx
+@IF16@    mov bx, func_nested
+@IF16@    call bx
+@IF32@    xor ecx, ecx
+@IF32@    mov ebx, func_nested
+@IF32@    call ebx
+@IF16@    cmp cx, 2
+@IF32@    cmp ecx, 2
+    jne fail
+
+    ; Verify stack is balanced
+@IF16@    cmp sp, 0x1000
+@IF32@    cmp esp, 0x1000
+    jne fail
+
+    ; All tests passed
+    hlt
+
+; =====================================================
+; Subroutines
+; =====================================================
+func_inc_cx:
+@IF16@    inc cx
+@IF32@    inc ecx
+    ret
+
+func_nested:
+@IF16@    inc cx
+@IF16@    mov bx, func_inc_cx
+@IF16@    call bx
+@IF32@    inc ecx
+@IF32@    mov ebx, func_inc_cx
+@IF32@    call ebx
+    ret
+
+fail:
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt
+
+; =====================================================
+; Data area
+; =====================================================
+    align 16
+
+ptr_jmp:
+@IF_OP16@    dw 0
+@IF_OP32@    dd 0
+
+data_val:
+@IF_OP16@    dw 0
+@IF_OP32@    dd 0

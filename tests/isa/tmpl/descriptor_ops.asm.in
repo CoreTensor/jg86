@@ -1,0 +1,202 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Descriptor access instructions
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; LAR: Load Access Rights (from descriptor)
+; LSL: Load Segment Limit (from descriptor)
+; VERR: Verify segment for reading
+; VERW: Verify segment for writing
+; ARPL: Adjust RPL (ring level)
+;
+; Note: These require valid GDT/LDT setup in protected mode
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF16@    ; LAR/LSL/VERR/VERW/ARPL are #UD in real mode per Intel SDM.
+@IF16@    ; RTL correctly raises #UD; QEMU silently executes them.
+@IF16@    ; Self-skip since difftest can't compare divergent exception behavior.
+@IF16@    hlt
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: LAR - Load Access Rights
+    ; LAR reg, r/m16 - loads access rights byte
+    ; ZF=1 if successful, ZF=0 if invalid selector
+    ; =========================================
+@IF_OP16@    mov bx, ds              ; Use current DS selector
+@IF_OP16@    lar ax, bx              ; Load access rights
+@IF_OP16@    jnz near fail           ; ZF=0 means invalid
+@IF_OP16@    ; AX now contains access rights (masked)
+@IF_OP16@    ; For data segment, should have bits indicating data/readable
+@IF_OP32@    mov ebx, ds             ; Use current DS selector
+@IF_OP32@    lar eax, ebx            ; Load access rights
+@IF_OP32@    jnz near fail           ; ZF=0 means invalid
+
+    ; =========================================
+    ; Test 2: LAR with CS selector
+    ; =========================================
+@IF_OP16@    mov bx, cs
+@IF_OP16@    lar ax, bx
+@IF_OP16@    jnz near fail
+@IF_OP32@    mov ebx, cs
+@IF_OP32@    lar eax, ebx
+@IF_OP32@    jnz near fail
+
+    ; =========================================
+    ; Test 3: LAR with invalid selector
+    ; =========================================
+@IF_OP16@    xor bx, bx              ; Null selector
+@IF_OP16@    lar ax, bx
+@IF_OP16@    jz fail                 ; Should fail (ZF=0)
+@IF_OP32@    xor ebx, ebx            ; Null selector
+@IF_OP32@    lar eax, ebx
+@IF_OP32@    jz fail                 ; Should fail (ZF=0)
+
+    ; =========================================
+    ; Test 4: LSL - Load Segment Limit
+    ; =========================================
+@IF_OP16@    mov bx, ds
+@IF_OP16@    lsl ax, bx              ; Load segment limit
+@IF_OP16@    jnz near fail           ; Should succeed
+@IF_OP32@    mov ebx, ds
+@IF_OP32@    lsl eax, ebx            ; Load segment limit
+@IF_OP32@    jnz near fail
+    ; EAX now contains segment limit (in bytes or pages)
+
+    ; =========================================
+    ; Test 5: LSL with CS
+    ; =========================================
+@IF_OP16@    mov bx, cs
+@IF_OP16@    lsl ax, bx
+@IF_OP16@    jnz near fail
+@IF_OP32@    mov ebx, cs
+@IF_OP32@    lsl eax, ebx
+@IF_OP32@    jnz near fail
+
+    ; =========================================
+    ; Test 6: VERR - Verify segment readable
+    ; =========================================
+@IF_OP16@    mov bx, ds
+@IF_OP16@    verr bx                 ; Verify DS is readable
+@IF_OP16@    jnz near fail           ; ZF=1 if readable
+@IF_OP32@    mov bx, ds
+@IF_OP32@    verr bx                 ; Verify DS is readable
+@IF_OP32@    jnz near fail
+
+    ; =========================================
+    ; Test 7: VERR with code segment
+    ; =========================================
+@IF_OP16@    mov bx, cs
+@IF_OP16@    verr bx                 ; CS should be readable
+@IF_OP16@    jnz near fail
+@IF_OP32@    mov bx, cs
+@IF_OP32@    verr bx                 ; CS should be readable
+@IF_OP32@    jnz near fail
+
+    ; =========================================
+    ; Test 8: VERW - Verify segment writable
+    ; =========================================
+@IF_OP16@    mov bx, ds
+@IF_OP16@    verw bx                 ; Verify DS is writable
+@IF_OP16@    jnz near fail           ; Data segment should be writable
+@IF_OP32@    mov bx, ds
+@IF_OP32@    verw bx                 ; Verify DS is writable
+@IF_OP32@    jnz near fail
+
+    ; =========================================
+    ; Test 9: VERW with code segment (should fail)
+    ; =========================================
+@IF_OP16@    mov bx, cs
+@IF_OP16@    verw bx                 ; CS should NOT be writable
+@IF_OP16@    jz fail                 ; ZF=0 means not writable (expected)
+@IF_OP32@    mov bx, cs
+@IF_OP32@    verw bx                 ; CS should NOT be writable
+@IF_OP32@    jz fail                 ; Should fail
+
+    ; =========================================
+    ; Test 10: ARPL - Adjust RPL
+    ; ARPL dest, src: if dest.RPL < src.RPL, set dest.RPL = src.RPL, ZF=1
+    ; =========================================
+@IF_OP16@    mov ax, 0x0000          ; Selector with RPL=0
+@IF_OP16@    mov bx, 0x0003          ; Selector with RPL=3
+@IF_OP16@    arpl ax, bx             ; Adjust AX.RPL to be >= BX.RPL
+@IF_OP16@    jnz near fail           ; ZF=1 if adjusted
+@IF_OP16@    and ax, 3               ; Check RPL field
+@IF_OP16@    cmp ax, 3               ; Should be 3 now
+@IF_OP32@    mov ax, 0x0000          ; Selector with RPL=0
+@IF_OP32@    mov bx, 0x0003          ; Selector with RPL=3
+@IF_OP32@    arpl ax, bx             ; Adjust AX.RPL
+@IF_OP32@    jnz near fail           ; ZF=1 if adjusted
+@IF_OP32@    and ax, 3
+@IF_OP32@    cmp ax, 3
+    jne near fail
+
+    ; =========================================
+    ; Test 11: ARPL no adjustment needed
+    ; =========================================
+@IF_OP16@    mov ax, 0x0003          ; RPL=3
+@IF_OP16@    mov bx, 0x0001          ; RPL=1
+@IF_OP16@    arpl ax, bx             ; AX.RPL >= BX.RPL, no change
+@IF_OP16@    jz fail                 ; ZF=0 if no adjustment
+@IF_OP32@    mov ax, 0x0003
+@IF_OP32@    mov bx, 0x0001
+@IF_OP32@    arpl ax, bx
+@IF_OP32@    jz fail                 ; ZF=0 means no adjustment
+
+    ; =========================================
+    ; Test 12: ARPL memory form
+    ; =========================================
+@IF_OP32@    mov word [0x7000], 0x0000  ; RPL=0
+@IF_OP32@    mov bx, 0x0002             ; RPL=2
+@IF_OP32@    arpl [0x7000], bx
+@IF_OP32@    jnz near fail              ; ZF=1 expected (adjusted)
+@IF_OP32@    mov ax, [0x7000]
+@IF_OP32@    and ax, 3
+@IF_OP32@    cmp ax, 2                  ; RPL should be 2 now
+@IF_OP32@    jne near fail
+
+    ; =========================================
+    ; Test 13: LSL granularity expansion (G=1)
+    ; CS typically has G=1 and limit=0xFFFFF -> 0xFFFFFFFF
+    ; =========================================
+@IF_OP32@    mov ebx, cs
+@IF_OP32@    lsl eax, ebx
+@IF_OP32@    jnz near fail
+@IF_OP32@    cmp eax, 0xFFFFFFFF        ; 4GB limit expected
+@IF_OP32@    jne near fail
+
+    ; =========================================
+    ; Test 14: LAR/LSL with invalid selector (exceeds GDT limit)
+    ; =========================================
+@IF_OP32@    mov ebx, 0xFFF8            ; Huge index (selector 0x1FFF << 3)
+@IF_OP32@    lar eax, ebx
+@IF_OP32@    jz fail                    ; ZF=0 expected (invalid)
+@IF_OP32@    lsl eax, ebx
+@IF_OP32@    jz fail                    ; ZF=0 expected (invalid)
+
+    ; =========================================
+    ; Test 15: LAR/LSL privilege check (CPL=0, should pass)
+    ; At CPL=0, DPL>=0 always passes privilege check
+    ; =========================================
+@IF_OP32@    mov ebx, ds
+@IF_OP32@    lar eax, ebx
+@IF_OP32@    jnz near fail              ; Should succeed at CPL=0
+
+    ; =========================================
+    ; Test 16: VERR/VERW privilege (CPL=0)
+    ; =========================================
+@IF_OP32@    mov bx, ds
+@IF_OP32@    verr bx
+@IF_OP32@    jnz near fail              ; DS readable at CPL=0
+@IF_OP32@    verw bx
+@IF_OP32@    jnz near fail              ; DS writable at CPL=0
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

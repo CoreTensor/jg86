@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+#
+# GHDL build state and logs
+work/
+work_cov/
+*.cf
+*.ghw
+*.o
+*.elf
+__pycache__/
+.pytest_cache/
+
+# FPGA build outputs
+fpga/ecp5/*.bit
+fpga/ecp5/*.config
+fpga/ecp5/*.json
+fpga/ecp5/*_pnr.log
+fpga/ecp5/seed-*/
+fpga/ecp5/*.tar.gz
+
+# jg86-specific generated files
+rtl/decode_rom.vhd
+rtl/uop_rom.vhd
+rtl/fpu_ucode_pkg.vhd
+rtl/fpu_ucode_rom.vhd
+tests/isa/16/*.asm
+tests/isa/16-32/*.asm
+tests/isa/32/*.asm
+tests/isa/32-16/*.asm
+*.bin
+*.hex
+psl_report*.json
+.lib/
+fpga/ecp5/jg86_boot_rom_synth.vhd

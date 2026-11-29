@@ -1,0 +1,131 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU stack arithmetic operations (pop variants)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FADDP: Add and pop
+; FSUBP: Subtract and pop
+; FSUBRP: Reverse subtract and pop
+; FMULP: Multiply and pop
+; FDIVP: Divide and pop
+; FDIVRP: Reverse divide and pop
+; FSUBR: Reverse subtract (no pop)
+; FDIVR: Reverse divide (no pop)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; Float constants
+    ; 1.0 = 0x3F800000, 2.0 = 0x40000000, 3.0 = 0x40400000
+    ; 4.0 = 0x40800000, 6.0 = 0x40C00000, 10.0 = 0x41200000
+    mov dword [0x1000], 0x3F800000  ; 1.0
+    mov dword [0x1004], 0x40000000  ; 2.0
+    mov dword [0x1008], 0x40400000  ; 3.0
+    mov dword [0x100C], 0x40800000  ; 4.0
+    mov dword [0x1010], 0x40C00000  ; 6.0
+    mov dword [0x1014], 0x41200000  ; 10.0
+
+    ; =========================================
+    ; Test 1: FADDP - 3.0 + 2.0 = 5.0, pop
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fld dword [0x1008]      ; ST(0) = 3.0, ST(1) = 2.0
+    faddp st1, st0          ; ST(0) = 5.0 (was ST(1) + ST(0)), pop
+    ; 5.0 = 0x40A00000
+    fst dword [0x1100]
+    mov eax, [0x1100]
+    cmp eax, 0x40A00000
+    jne fail
+
+    ; =========================================
+    ; Test 2: FSUBP - 3.0 - 2.0 = 1.0, pop
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fld dword [0x1008]      ; ST(0) = 3.0, ST(1) = 2.0
+    fsubp st1, st0          ; ST(0) = ST(1) - ST(0) = 2.0 - 3.0 = -1.0
+    ; -1.0 = 0xBF800000
+    fst dword [0x1104]
+    mov eax, [0x1104]
+    cmp eax, 0xBF800000
+    jne fail
+
+    ; =========================================
+    ; Test 3: FSUBRP - Reverse subtract and pop
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fld dword [0x1008]      ; ST(0) = 3.0, ST(1) = 2.0
+    fsubrp st1, st0         ; ST(0) = ST(0) - ST(1) = 3.0 - 2.0 = 1.0
+    fst dword [0x1108]
+    mov eax, [0x1108]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 4: FMULP - 3.0 * 2.0 = 6.0, pop
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fld dword [0x1008]      ; ST(0) = 3.0, ST(1) = 2.0
+    fmulp st1, st0          ; ST(0) = 6.0, pop
+    fst dword [0x110C]
+    mov eax, [0x110C]
+    cmp eax, 0x40C00000     ; 6.0
+    jne fail
+
+    ; =========================================
+    ; Test 5: FDIVP - 6.0 / 3.0 = 2.0, pop
+    ; =========================================
+    fld dword [0x1008]      ; ST(0) = 3.0
+    fld dword [0x1010]      ; ST(0) = 6.0, ST(1) = 3.0
+    fdivp st1, st0          ; ST(0) = ST(1) / ST(0) = 3.0 / 6.0 = 0.5
+    ; 0.5 = 0x3F000000
+    fst dword [0x1110]
+    mov eax, [0x1110]
+    cmp eax, 0x3F000000
+    jne fail
+
+    ; =========================================
+    ; Test 6: FDIVRP - Reverse divide and pop
+    ; =========================================
+    fld dword [0x1008]      ; ST(0) = 3.0
+    fld dword [0x1010]      ; ST(0) = 6.0, ST(1) = 3.0
+    fdivrp st1, st0         ; ST(0) = ST(0) / ST(1) = 6.0 / 3.0 = 2.0
+    fst dword [0x1114]
+    mov eax, [0x1114]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; =========================================
+    ; Test 7: FSUBR - Reverse subtract (no pop)
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fsubr dword [0x1008]    ; ST(0) = 3.0 - 2.0 = 1.0
+    fst dword [0x1118]
+    mov eax, [0x1118]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 8: FDIVR - Reverse divide (no pop)
+    ; =========================================
+    fld dword [0x1008]      ; ST(0) = 3.0
+    fdivr dword [0x1010]    ; ST(0) = 6.0 / 3.0 = 2.0
+    fst dword [0x111C]
+    mov eax, [0x111C]
+    cmp eax, 0x40000000     ; 2.0
+    jne fail
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

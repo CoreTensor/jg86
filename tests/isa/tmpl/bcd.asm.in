@@ -1,0 +1,130 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: BCD arithmetic instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; AAA: ASCII Adjust After Addition
+; AAS: ASCII Adjust After Subtraction
+; AAM: ASCII Adjust After Multiplication
+; AAD: ASCII Adjust Before Division
+; DAA: Decimal Adjust After Addition
+; DAS: Decimal Adjust After Subtraction
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: DAA - Decimal adjust after add
+    ; =========================================
+    ; Add 0x19 + 0x28 = 0x41 (should become 0x47 BCD)
+    mov al, 0x19            ; BCD 19
+    add al, 0x28            ; + BCD 28 = 0x41
+    daa                     ; Adjust to BCD 47 (0x47)
+    cmp al, 0x47
+    jne fail
+
+    ; =========================================
+    ; Test 2: DAA with carry from low nibble
+    ; =========================================
+    mov al, 0x09
+    add al, 0x09            ; 0x09 + 0x09 = 0x12
+    daa                     ; Should be 0x18 (9+9=18 BCD)
+    cmp al, 0x18
+    jne fail
+
+    ; =========================================
+    ; Test 3: DAA with high nibble overflow
+    ; =========================================
+    mov al, 0x99
+    add al, 0x01            ; 0x99 + 0x01 = 0x9A
+    daa                     ; Should be 0x00 with CF=1 (99+1=100 BCD)
+    jnc fail                ; CF should be set
+    cmp al, 0x00
+    jne fail
+
+    ; =========================================
+    ; Test 4: DAS - Decimal adjust after subtract
+    ; =========================================
+    mov al, 0x47
+    sub al, 0x28            ; 0x47 - 0x28 = 0x1F
+    das                     ; Adjust to BCD 19 (0x19)
+    cmp al, 0x19
+    jne fail
+
+    ; =========================================
+    ; Test 5: DAS with borrow
+    ; =========================================
+    mov al, 0x00
+    sub al, 0x01            ; 0x00 - 0x01 = 0xFF
+    das                     ; Should be 0x99 with CF=1 (0-1=-1, wraps to 99)
+    jnc fail
+    cmp al, 0x99
+    jne fail
+
+    ; =========================================
+    ; Test 6: AAA - ASCII adjust after add
+    ; =========================================
+    ; Add ASCII '5' (0x35) + ASCII '7' (0x37)
+    mov ax, 0x0035          ; '5' in AL
+    add al, 0x37            ; + '7' = 0x6C in AL
+    aaa                     ; Adjust: AL=2, AH=1 (12 decimal)
+    cmp ax, 0x0102          ; AH=1, AL=2
+    jne fail
+
+    ; =========================================
+    ; Test 7: AAA no adjustment needed
+    ; =========================================
+    mov ax, 0x0003
+    add al, 0x02            ; 3 + 2 = 5, no adjustment
+    aaa
+    cmp ax, 0x0005
+    jne fail
+
+    ; =========================================
+    ; Test 8: AAS - ASCII adjust after subtract
+    ; =========================================
+    mov ax, 0x0102          ; AH=1, AL=2 (represents 12)
+    sub al, 0x05            ; 2 - 5 = -3 (0xFD)
+    aas                     ; Adjust: borrow from AH, AL=7
+    cmp ax, 0x0007          ; Should be 7 (12-5=7)
+    jne fail
+
+    ; =========================================
+    ; Test 9: AAM - ASCII adjust after multiply
+    ; =========================================
+    mov al, 7
+    mov cl, 9
+    mul cl                  ; AX = 7 * 9 = 63 (0x3F)
+    aam                     ; Adjust: AH=6, AL=3 (63 decimal)
+    cmp ax, 0x0603
+    jne fail
+
+    ; =========================================
+    ; Test 10: AAD - ASCII adjust before divide
+    ; =========================================
+    mov ax, 0x0603          ; AH=6, AL=3 (represents 63 decimal)
+    aad                     ; AL = AH*10 + AL = 60 + 3 = 63
+    cmp ax, 0x003F          ; AL=63 (0x3F), AH=0
+    jne fail
+
+    ; =========================================
+    ; Test 11: AAD then divide
+    ; =========================================
+    mov ax, 0x0703          ; 73 decimal
+    aad                     ; AL = 70 + 3 = 73
+    mov cl, 7
+    div cl                  ; AL = 73/7 = 10, AH = 73%7 = 3
+    cmp al, 10
+    jne fail
+    cmp ah, 3
+    jne fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

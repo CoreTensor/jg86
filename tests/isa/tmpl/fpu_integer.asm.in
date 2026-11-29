@@ -1,0 +1,149 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU integer arithmetic instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FIADD: Add integer to ST(0)
+; FISUB: Subtract integer from ST(0)
+; FISUBR: Reverse subtract
+; FIMUL: Multiply ST(0) by integer
+; FIDIV: Divide ST(0) by integer
+; FIDIVR: Reverse divide
+; FICOM: Compare ST(0) with integer
+; FICOMP: Compare and pop
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; Store integer constants
+    mov dword [0x1000], 2       ; 2
+    mov dword [0x1004], 3       ; 3
+    mov dword [0x1008], 4       ; 4
+    mov dword [0x100C], 10      ; 10
+    mov word [0x1010], 5        ; 5 (16-bit)
+    mov word [0x1012], 2        ; 2 (16-bit)
+
+    ; Store float 10.0 = 0x41200000
+    mov dword [0x1020], 0x41200000
+    ; Store float 6.0 = 0x40C00000
+    mov dword [0x1024], 0x40C00000
+    ; Store float 2.0 = 0x40000000
+    mov dword [0x1028], 0x40000000
+
+    ; =========================================
+    ; Test 1: FIADD - 10.0 + 2 = 12.0
+    ; =========================================
+    fld dword [0x1020]      ; ST(0) = 10.0
+    fiadd dword [0x1000]    ; ST(0) = 10.0 + 2 = 12.0
+    ; 12.0f = 0x41400000
+    fst dword [0x1100]
+    mov eax, [0x1100]
+    cmp eax, 0x41400000
+    jne fail
+
+    ; =========================================
+    ; Test 2: FISUB - 10.0 - 3 = 7.0
+    ; =========================================
+    fld dword [0x1020]      ; ST(0) = 10.0
+    fisub dword [0x1004]    ; ST(0) = 10.0 - 3 = 7.0
+    ; 7.0f = 0x40E00000
+    fst dword [0x1104]
+    mov eax, [0x1104]
+    cmp eax, 0x40E00000
+    jne fail
+
+    ; =========================================
+    ; Test 3: FISUBR - 3 - 10.0 = -7.0
+    ; =========================================
+    fld dword [0x1020]      ; ST(0) = 10.0
+    fisubr dword [0x1004]   ; ST(0) = 3 - 10.0 = -7.0
+    ; -7.0f = 0xC0E00000
+    fst dword [0x1108]
+    mov eax, [0x1108]
+    cmp eax, 0xC0E00000
+    jne fail
+
+    ; =========================================
+    ; Test 4: FIMUL - 6.0 * 2 = 12.0
+    ; =========================================
+    fld dword [0x1024]      ; ST(0) = 6.0
+    fimul dword [0x1000]    ; ST(0) = 6.0 * 2 = 12.0
+    fst dword [0x110C]
+    mov eax, [0x110C]
+    cmp eax, 0x41400000     ; 12.0
+    jne fail
+
+    ; =========================================
+    ; Test 5: FIDIV - 10.0 / 2 = 5.0
+    ; =========================================
+    fld dword [0x1020]      ; ST(0) = 10.0
+    fidiv dword [0x1000]    ; ST(0) = 10.0 / 2 = 5.0
+    ; 5.0f = 0x40A00000
+    fst dword [0x1110]
+    mov eax, [0x1110]
+    cmp eax, 0x40A00000
+    jne fail
+
+    ; =========================================
+    ; Test 6: FIDIVR - 10 / 2.0 = 5.0
+    ; =========================================
+    fld dword [0x1028]      ; ST(0) = 2.0
+    fidivr dword [0x100C]   ; ST(0) = 10 / 2.0 = 5.0
+    fst dword [0x1114]
+    mov eax, [0x1114]
+    cmp eax, 0x40A00000     ; 5.0
+    jne fail
+
+    ; =========================================
+    ; Test 7: FICOM - Compare equal
+    ; =========================================
+    ; Load 2.0 and compare with integer 2
+    fld dword [0x1028]      ; ST(0) = 2.0
+    ficom dword [0x1000]    ; Compare with 2
+    fstsw ax
+    sahf
+    jne fail                ; Should be equal
+
+    ; =========================================
+    ; Test 8: FICOM - Compare less
+    ; =========================================
+    fld dword [0x1028]      ; ST(0) = 2.0
+    ficom dword [0x1004]    ; Compare with 3
+    fstsw ax
+    sahf
+    jae fail                ; 2.0 < 3, should be below
+
+    ; =========================================
+    ; Test 9: FICOMP - Compare and pop
+    ; =========================================
+    fld dword [0x1020]      ; ST(0) = 10.0
+    ficomp dword [0x1000]   ; Compare with 2 and pop
+    fstsw ax
+    sahf
+    jbe fail                ; 10.0 > 2, should be above
+
+    ; =========================================
+    ; Test 10: FIADD with 16-bit integer
+    ; =========================================
+    fld dword [0x1028]      ; ST(0) = 2.0
+    fiadd word [0x1010]     ; ST(0) = 2.0 + 5 = 7.0
+    fst dword [0x1118]
+    mov eax, [0x1118]
+    cmp eax, 0x40E00000     ; 7.0
+    jne fail
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

@@ -1,0 +1,121 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: XLAT/XLATB table lookup
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; XLAT: Table lookup (AL = [EBX/BX + AL])
+; Uses DS:BX in 16-bit mode, DS:EBX in 32-bit mode
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Set up lookup table at known address
+    ; =========================================
+@IF16@    mov bx, 0x1000          ; Table base at 0x1000
+@IF32@    mov ebx, 0x1000         ; Table base at 0x1000
+
+    ; Fill table: table[i] = i * 2
+@IF16@    mov byte [bx + 0], 0x00
+@IF16@    mov byte [bx + 1], 0x02
+@IF16@    mov byte [bx + 2], 0x04
+@IF16@    mov byte [bx + 3], 0x06
+@IF16@    mov byte [bx + 4], 0x08
+@IF16@    mov byte [bx + 5], 0x0A
+@IF16@    mov byte [bx + 6], 0x0C
+@IF16@    mov byte [bx + 7], 0x0E
+@IF16@    mov byte [bx + 8], 0x10
+@IF16@    mov byte [bx + 9], 0x12
+@IF16@    mov byte [bx + 10], 0xAA ; Sentinel value
+@IF32@    mov byte [ebx + 0], 0x00
+@IF32@    mov byte [ebx + 1], 0x02
+@IF32@    mov byte [ebx + 2], 0x04
+@IF32@    mov byte [ebx + 3], 0x06
+@IF32@    mov byte [ebx + 4], 0x08
+@IF32@    mov byte [ebx + 5], 0x0A
+@IF32@    mov byte [ebx + 6], 0x0C
+@IF32@    mov byte [ebx + 7], 0x0E
+@IF32@    mov byte [ebx + 8], 0x10
+@IF32@    mov byte [ebx + 9], 0x12
+@IF32@    mov byte [ebx + 10], 0xAA ; Sentinel value
+
+    ; =========================================
+    ; Test 1: XLAT with index 0
+    ; =========================================
+    mov al, 0
+    xlatb                   ; AL = [BX/EBX + 0] = 0x00
+    cmp al, 0x00
+    jne fail
+
+    ; =========================================
+    ; Test 2: XLAT with index 1
+    ; =========================================
+    mov al, 1
+    xlatb                   ; AL = [BX/EBX + 1] = 0x02
+    cmp al, 0x02
+    jne fail
+
+    ; =========================================
+    ; Test 3: XLAT with index 5
+    ; =========================================
+    mov al, 5
+    xlatb                   ; AL = [BX/EBX + 5] = 0x0A
+    cmp al, 0x0A
+    jne fail
+
+    ; =========================================
+    ; Test 4: XLAT with index 9
+    ; =========================================
+    mov al, 9
+    xlatb                   ; AL = [BX/EBX + 9] = 0x12
+    cmp al, 0x12
+    jne fail
+
+    ; =========================================
+    ; Test 5: XLAT with sentinel value
+    ; =========================================
+    mov al, 10
+    xlatb                   ; AL = [BX/EBX + 10] = 0xAA
+    cmp al, 0xAA
+    jne fail
+
+    ; =========================================
+    ; Test 6: XLAT doesn't modify other regs
+    ; =========================================
+@IF16@    mov cx, 0x1234
+@IF32@    mov ecx, 0x12345678
+    mov al, 3
+    xlatb
+@IF16@    cmp cx, 0x1234          ; CX should be unchanged
+@IF32@    cmp ecx, 0x12345678     ; ECX should be unchanged
+    jne fail
+    cmp al, 0x06            ; Verify XLAT result
+    jne fail
+
+    ; =========================================
+    ; Test 7: Multiple consecutive XLAT
+    ; =========================================
+    ; Build a chain: start with 1, look up to get 2, look up to get 4
+    ; table[1]=2, table[2]=4
+    mov al, 1
+    xlatb                   ; AL = 2
+    cmp al, 0x02
+    jne fail
+
+    xlatb                   ; AL = table[2] = 4
+    cmp al, 0x04
+    jne fail
+
+    xlatb                   ; AL = table[4] = 8
+    cmp al, 0x08
+    jne fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

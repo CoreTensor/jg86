@@ -1,0 +1,91 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: LEA (Load Effective Address) instruction
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+; Tests address computation without memory access.
+; LEA r, [mem]: dest_reg = computed effective address
+; No memory access occurs - just address computation.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test LEA with [reg] (mod=00, no displacement)
+@IF_OP16@    mov ax, 0x100
+@IF_OP16@    lea bx, [bx]            ; This tests base-only form
+@IF_OP16@    ; Use a different test since [AX] isn't valid 16-bit addressing
+@IF_OP16@    mov bx, 0x100
+@IF_OP16@    lea ax, [bx]            ; LEA AX, [BX] -> AX = 0x100
+@IF_OP16@    mov cx, 0x100
+@IF_OP16@    cmp ax, cx
+@IF_OP16@    jne fail
+@IF_OP32@    mov eax, 0x100
+@IF_OP32@    lea ebx, [eax]          ; LEA EBX, [EAX] -> EBX = 0x100
+@IF_OP32@    mov ecx, 0x100
+@IF_OP32@    cmp ebx, ecx
+@IF_OP32@    jne fail
+
+    ; Test LEA with [reg+disp8] (mod=01)
+@IF_OP16@    mov bx, 0x200
+@IF_OP16@    lea ax, [bx+0x10]       ; LEA AX, [BX+16] -> AX = 0x210
+@IF_OP16@    mov cx, 0x210
+@IF_OP16@    cmp ax, cx
+@IF_OP16@    jne fail
+@IF_OP32@    mov eax, 0x200
+@IF_OP32@    lea ebx, [eax+0x10]     ; LEA EBX, [EAX+16] -> EBX = 0x210
+@IF_OP32@    mov ecx, 0x210
+@IF_OP32@    cmp ebx, ecx
+@IF_OP32@    jne fail
+
+    ; Test LEA with [reg+disp] larger
+@IF_OP16@    mov bx, 0x1000
+@IF_OP16@    lea ax, [bx+0x345]      ; LEA AX, [BX+0x345] -> AX = 0x1345
+@IF_OP16@    mov cx, 0x1345
+@IF_OP16@    cmp ax, cx
+@IF_OP16@    jne fail
+@IF_OP32@    mov eax, 0x1000
+@IF_OP32@    lea ebx, [eax+0x12345]  ; LEA EBX, [EAX+0x12345] -> EBX = 0x13345
+@IF_OP32@    mov ecx, 0x13345
+@IF_OP32@    cmp ebx, ecx
+@IF_OP32@    jne fail
+
+    ; Test LEA with negative disp8
+@IF_OP16@    mov bx, 0x100
+@IF_OP16@    lea ax, [bx-0x10]       ; LEA AX, [BX-16] -> AX = 0xF0
+@IF_OP16@    mov cx, 0xF0
+@IF_OP16@    cmp ax, cx
+@IF_OP16@    jne fail
+@IF_OP32@    mov eax, 0x100
+@IF_OP32@    lea ebx, [eax-0x10]     ; LEA EBX, [EAX-16] -> EBX = 0xF0
+@IF_OP32@    mov ecx, 0xF0
+@IF_OP32@    cmp ebx, ecx
+@IF_OP32@    jne fail
+
+    ; Test LEA with different registers
+@IF_OP16@    mov dx, 0x500
+@IF_OP16@    lea si, [bx+0x20]       ; Using BX (was 0x100)
+@IF_OP16@    mov di, 0x120
+@IF_OP16@    cmp si, di
+@IF_OP16@    jne fail
+@IF_OP32@    mov edx, 0x500
+@IF_OP32@    lea esi, [edx+0x20]     ; LEA ESI, [EDX+32] -> ESI = 0x520
+@IF_OP32@    mov edi, 0x520
+@IF_OP32@    cmp esi, edi
+@IF_OP32@    jne fail
+
+@IF_OP32@    ; Test LEA with [disp32] (direct addressing, mod=00, rm=101)
+@IF_OP32@    ; LEA reg, [0x12345678]
+@IF_OP32@    lea eax, [0x12345678]   ; LEA EAX, [addr] -> EAX = 0x12345678
+@IF_OP32@    mov ebx, 0x12345678
+@IF_OP32@    cmp eax, ebx
+@IF_OP32@    jne fail
+
+    ; Final state: all tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD          ; Indicate failure
+@IF_OP32@    mov eax, 0xDEAD         ; Indicate failure
+    hlt

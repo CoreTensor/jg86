@@ -1,0 +1,45 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Self-Checking Test: MOV
+; Verifies MOV instruction correctness with self-check
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; Self-check pattern:
+;   CX/ECX = 0x5053 / 0x50415353 ("PASS") if all checks pass
+;   CX/ECX = 0x464C / 0x4641494C ("FAIL") if any check fails
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test 1: MOV immediate to register
+@IF_OP16@    mov ax, 0xBEEF
+@IF_OP16@    cmp ax, 0xBEEF
+@IF_OP32@    mov eax, 0xDEADBEEF
+@IF_OP32@    cmp eax, 0xDEADBEEF
+    jne fail
+
+    ; Test 2: MOV register to register
+@IF_OP16@    mov bx, ax
+@IF_OP16@    cmp bx, 0xBEEF
+@IF_OP32@    mov ebx, eax
+@IF_OP32@    cmp ebx, 0xDEADBEEF
+    jne fail
+
+    ; Test 3: MOV different immediate
+@IF_OP16@    mov dx, 0x5678
+@IF_OP16@    cmp dx, 0x5678
+@IF_OP32@    mov edx, 0x12345678
+@IF_OP32@    cmp edx, 0x12345678
+    jne fail
+
+    ; All tests passed
+@IF_OP16@    mov cx, 0x5053          ; "PS" (short for PASS)
+@IF_OP32@    mov ecx, 0x50415353     ; "PASS"
+    hlt
+
+fail:
+@IF_OP16@    mov cx, 0x464C          ; "FL" (short for FAIL)
+@IF_OP32@    mov ecx, 0x4641494C     ; "FAIL"
+    hlt

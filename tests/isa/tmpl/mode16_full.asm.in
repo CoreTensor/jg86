@@ -1,0 +1,104 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Full mode validation
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests default addressing modes and operand sizes for each mode.
+; 16-bit mode: 16-bit addressing, 16-bit operands by default
+; 32-bit mode: 32-bit addressing, 32-bit operands by default
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: MOV immediate (default operand size)
+    ; =========================================
+@IF16@    mov ax, 0x1234          ; B8 34 12
+@IF16@    mov bx, 0x5678          ; BB 78 56
+@IF16@    mov cx, 0x9ABC          ; B9 BC 9A
+@IF16@    mov dx, 0xDEF0          ; BA F0 DE
+@IF32@    mov eax, 0x12345678
+@IF32@    mov ebx, 0x9ABCDEF0
+@IF32@    mov ecx, 0x11223344
+@IF32@    mov edx, 0x55667788
+
+    ; =========================================
+    ; Test 2: Register-to-register MOV
+    ; =========================================
+@IF16@    mov si, ax
+@IF16@    mov di, bx
+@IF32@    mov esi, eax
+@IF32@    mov edi, ebx
+
+    ; =========================================
+    ; Test 3: Arithmetic (default size)
+    ; =========================================
+@IF16@    mov ax, 0x1000
+@IF16@    add ax, 0x0234          ; AX = 0x1234
+@IF32@    mov eax, 0x10000000
+@IF32@    add eax, 0x02345678     ; EAX = 0x12345678
+
+    ; =========================================
+    ; Test 4: Default addressing mode [reg]
+    ; =========================================
+@IF16@    mov bx, 0x0100          ; address 0x100
+@IF16@    mov ax, 0xABCD
+@IF16@    mov [bx], ax            ; store AX at [BX]
+@IF16@    xor ax, ax              ; clear AX
+@IF16@    mov ax, [bx]            ; load from [BX]
+@IF16@    cmp ax, 0xABCD
+@IF32@    mov ebx, 0x00000400     ; address 0x400 (above code region)
+@IF32@    mov eax, 0xABCDEF01
+@IF32@    mov [ebx], eax          ; store EAX at [EBX]
+@IF32@    xor eax, eax            ; clear EAX
+@IF32@    mov eax, [ebx]          ; load from [EBX]
+@IF32@    cmp eax, 0xABCDEF01
+    jne fail
+
+    ; =========================================
+    ; Test 5: Default addressing [reg+reg]
+    ; =========================================
+@IF16@    mov si, 4
+@IF16@    mov word [bx+si], 0x5678  ; store at [BX+SI]
+@IF16@    mov cx, [bx+si]           ; load from [BX+SI]
+@IF16@    cmp cx, 0x5678
+@IF32@    mov esi, 4
+@IF32@    mov dword [ebx+esi], 0x56789ABC  ; store at [EBX+ESI]
+@IF32@    mov ecx, [ebx+esi]                ; load from [EBX+ESI]
+@IF32@    cmp ecx, 0x56789ABC
+    jne fail
+
+    ; =========================================
+    ; Test 6: Default addressing [disp]
+    ; =========================================
+@IF16@    mov word [0x0200], 0x1111
+@IF16@    mov ax, [0x0200]
+@IF16@    cmp ax, 0x1111
+@IF32@    mov dword [0x00000600], 0x11112222
+@IF32@    mov eax, [0x00000600]
+@IF32@    cmp eax, 0x11112222
+    jne fail
+
+    ; =========================================
+    ; Restore expected final values
+    ; =========================================
+@IF16@    mov ax, 0x1234
+@IF16@    mov cx, 0x5678
+@IF16@    mov dx, 0x9ABC
+@IF16@    mov si, 4
+@IF16@    mov di, 8
+@IF32@    mov eax, 0x12345678
+@IF32@    mov ecx, 0x56789ABC
+@IF32@    mov edx, 0x11112222
+@IF32@    mov esi, 4
+@IF32@    mov edi, 8
+    jmp done
+
+fail:
+@IF16@    mov ax, 0xFFFF
+@IF32@    mov eax, 0xFFFFFFFF
+
+done:
+    hlt

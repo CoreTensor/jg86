@@ -1,0 +1,54 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: REP string operations
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests REP prefix with string instructions
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize segment registers and stack (real mode only)
+@IF16@    mov ax, 0
+@IF16@    mov ds, ax
+@IF16@    mov es, ax
+@IF16@    mov esp, 0x1000
+
+    ; =========================================
+    ; Test 1: REP STOSB - Fill 4 bytes
+    ; =========================================
+    cld                     ; Clear DF (forward direction)
+    mov edi, 0x2000         ; Destination
+    mov ecx, 4              ; Count
+    mov eax, 0x42           ; AL = 0x42
+    rep stosb               ; Fill 4 bytes with 0x42
+
+    ; Verify ECX = 0
+    cmp ecx, 0
+    jne fail
+
+    ; Verify EDI = 0x2004 (incremented by 4)
+    cmp edi, 0x2004
+    jne fail
+
+    ; Verify memory contents
+    cmp byte [0x2000], 0x42
+    jne fail
+    cmp byte [0x2001], 0x42
+    jne fail
+    cmp byte [0x2002], 0x42
+    jne fail
+    cmp byte [0x2003], 0x42
+    jne fail
+
+    ; =========================================
+    ; PASS
+    ; =========================================
+    mov ecx, 0x50415353     ; "PASS"
+    hlt
+
+fail:
+    mov ecx, 0x4641494C     ; "FAIL"
+    hlt

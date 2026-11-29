@@ -1,0 +1,137 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FBLD/FBSTP (FPU BCD load/store)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FBLD m80bcd (DF /4): Load 80-bit packed BCD onto FPU stack
+; FBSTP m80bcd (DF /6): Store ST(0) as 80-bit packed BCD and pop
+;
+; BCD format: 10 bytes, byte 9 is sign (0x00=+, 0x80=-),
+;             bytes 0-8 contain 18 BCD digits (2 per byte)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; =========================================
+    ; Test 1: FBLD - Load positive BCD value 42
+    ; =========================================
+    ; Set up BCD 42 at 0x1000 (10 bytes)
+    ; Digits: 42 = 0x42 in byte 0, rest zeros
+    mov dword [0x1000], 0x00000042  ; BCD digits (low)
+    mov dword [0x1004], 0x00000000  ; BCD digits (high)
+    mov word  [0x1008], 0x0000      ; Sign byte = 0x00 (positive)
+
+    fbld [0x1000]           ; ST(0) = 42.0
+
+    ; Store as integer to verify
+    fistp dword [0x1100]
+    mov eax, [0x1100]
+    cmp eax, 42
+    jne fail
+
+    ; =========================================
+    ; Test 2: FBLD - Load BCD value 0
+    ; =========================================
+    mov dword [0x1200], 0x00000000
+    mov dword [0x1204], 0x00000000
+    mov word  [0x1208], 0x0000
+
+    fbld [0x1200]           ; ST(0) = 0.0
+
+    fistp dword [0x1300]
+    mov eax, [0x1300]
+    cmp eax, 0
+    jne fail
+
+    ; =========================================
+    ; Test 3: FBLD - Load BCD value 99
+    ; =========================================
+    mov dword [0x1400], 0x00000099
+    mov dword [0x1404], 0x00000000
+    mov word  [0x1408], 0x0000
+
+    fbld [0x1400]           ; ST(0) = 99.0
+
+    fistp dword [0x1500]
+    mov eax, [0x1500]
+    cmp eax, 99
+    jne fail
+
+    ; =========================================
+    ; Test 4: FBSTP - Store 42 as BCD
+    ; =========================================
+    ; Load integer 42 onto FPU stack
+    mov dword [0x1600], 42
+    fild dword [0x1600]     ; ST(0) = 42.0
+
+    ; Clear destination
+    mov dword [0x1700], 0
+    mov dword [0x1704], 0
+    mov word  [0x1708], 0
+
+    fbstp [0x1700]          ; Store as BCD and pop
+
+    ; Verify BCD encoding: byte 0 should be 0x42
+    mov al, [0x1700]
+    cmp al, 0x42
+    jne fail
+
+    ; Sign byte should be 0x00 (positive)
+    mov al, [0x1709]
+    cmp al, 0x00
+    jne fail
+
+    ; =========================================
+    ; Test 5: FBLD/FBSTP round-trip
+    ; Load a BCD value, store it back
+    ; =========================================
+    ; Set up BCD 1234 at 0x1800
+    mov dword [0x1800], 0x00001234  ; BCD digits
+    mov dword [0x1804], 0x00000000
+    mov word  [0x1808], 0x0000
+
+    fbld [0x1800]           ; Load BCD 1234
+
+    ; Clear destination
+    mov dword [0x1900], 0
+    mov dword [0x1904], 0
+    mov word  [0x1908], 0
+
+    fbstp [0x1900]          ; Store back as BCD
+
+    ; Verify low dword matches
+    mov eax, [0x1900]
+    cmp eax, 0x00001234
+    jne fail
+
+    ; =========================================
+    ; Test 6: FBSTP - Store 0 as BCD
+    ; =========================================
+    fldz                    ; ST(0) = 0.0
+
+    mov dword [0x1A00], 0xFFFFFFFF  ; Pre-fill to detect changes
+    mov dword [0x1A04], 0xFFFFFFFF
+    mov word  [0x1A08], 0xFFFF
+
+    fbstp [0x1A00]
+
+    ; All digits should be 0
+    mov eax, [0x1A00]
+    cmp eax, 0
+    jne fail
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

@@ -1,0 +1,130 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FAR CALL/JMP/RET inter-segment transfers
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; Tests far jump, far call, and far return instructions.
+; 16-bit mode: Uses segment 0x0000
+; 32-bit mode: Uses flat code segment from pmode_boot.inc
+;
+; Far transfer operand sizes:
+;   OP16: pushes/pops 2-byte IP + 2-byte CS = 4 bytes
+;   OP32: pushes/pops 4-byte EIP + 4-byte CS = 8 bytes
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize segment registers and stack
+@IF16@    mov ax, 0
+@IF16@    mov ds, ax
+@IF16@    mov es, ax
+@IF16@    mov ss, ax
+@IF_OP16@    mov sp, 0x1000          ; Stack at 0x1000
+@IF_OP32@    mov esp, 0x1000         ; Stack at 0x1000
+
+    ; =========================================
+    ; Test 1: JMP FAR ptr16:16/32
+    ; =========================================
+@IF16@@IF_OP16@    jmp 0x0000:test1_done
+@IF16@@IF_OP32@    jmp dword 0x0000:test1_done
+@IF32@@IF_OP32@    jmp 0x0008:test1_done
+@IF32@@IF_OP16@    jmp word 0x0008:test1_done
+
+test1_fail:
+    jmp fail
+
+test1_done:
+    ; Verify we got here
+
+    ; =========================================
+    ; Test 2: CALL FAR / RETF
+    ; =========================================
+    ; Save ESP before call for later verification
+    mov ebx, esp            ; Save ESP in EBX
+
+    ; Call far subroutine
+@IF16@@IF_OP16@    call 0x0000:far_sub
+@IF16@@IF_OP32@    call dword 0x0000:far_sub
+@IF32@@IF_OP32@    call 0x0008:far_sub
+@IF32@@IF_OP16@    call word 0x0008:far_sub
+
+    ; After return, verify ESP is restored
+    cmp esp, ebx
+    jne fail
+
+    ; Verify EAX has return value from subroutine
+    cmp eax, 0x12345678
+    jne fail
+
+    ; =========================================
+    ; Test 3: RETF imm16 (pop extra bytes)
+    ; =========================================
+@IF_OP16@    ; Push some dummy arguments that RETF imm16 will clean up
+@IF_OP16@    push word 0xAAAA        ; Dummy arg 2
+@IF_OP16@    push word 0xBBBB        ; Dummy arg 1
+@IF_OP16@    mov ebx, esp            ; Save current ESP
+@IF_OP16@
+@IF16@@IF_OP16@    call 0x0000:far_sub_with_args
+@IF32@@IF_OP16@    call word 0x0008:far_sub_with_args
+@IF_OP16@
+@IF_OP16@    ; After return with RETF 4:
+@IF_OP16@    ; - RETF pops IP (2) + CS (2) = 4 bytes
+@IF_OP16@    ; - imm16=4 pops additional 4 bytes (our 2 word args)
+@IF_OP16@    add ebx, 4              ; Account for the two word pushes
+@IF_OP16@    cmp esp, ebx
+@IF_OP16@    jne fail
+
+@IF_OP32@    ; Push some dummy arguments (dwords in 32-bit operand mode)
+@IF_OP32@    push dword 0xAAAABBBB   ; Dummy arg 2
+@IF_OP32@    push dword 0xCCCCDDDD   ; Dummy arg 1
+@IF_OP32@    mov ebx, esp            ; Save current ESP
+@IF_OP32@
+@IF16@@IF_OP32@    call dword 0x0000:far_sub_with_args
+@IF32@@IF_OP32@    call 0x0008:far_sub_with_args
+@IF_OP32@
+@IF_OP32@    ; After return with RETF 8:
+@IF_OP32@    ; - RETF pops EIP (4) + CS (4) = 8 bytes
+@IF_OP32@    ; - imm16=8 pops additional 8 bytes (our 2 dword args)
+@IF_OP32@    add ebx, 8              ; Account for the two dword pushes
+@IF_OP32@    cmp esp, ebx
+@IF_OP32@    jne fail
+
+    ; Verify return value
+    cmp eax, 0xDEADCAFE
+    jne fail
+
+    ; =========================================
+    ; All tests passed
+    ; =========================================
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt
+
+; =========================================
+; Subroutines
+; =========================================
+
+; Simple far subroutine - returns 0x12345678 in EAX
+far_sub:
+    mov eax, 0x12345678
+@IF16@@IF_OP16@    retf
+@IF16@@IF_OP32@    o32 retf
+@IF32@@IF_OP32@    retf
+@IF32@@IF_OP16@    o16 retf
+
+; Far subroutine with stack cleanup using RETF imm16
+@IF_OP16@; Takes 2 word arguments (4 bytes total) that are cleaned up on return
+@IF_OP16@far_sub_with_args:
+@IF_OP16@    mov eax, 0xDEADCAFE
+@IF16@@IF_OP16@    retf 4                  ; Pop 4 extra bytes (the two word arguments)
+@IF32@@IF_OP16@    o16 retf 4              ; Pop 4 extra bytes (the two word arguments)
+
+@IF_OP32@; Takes 2 dword arguments (8 bytes total) that are cleaned up on return
+@IF_OP32@far_sub_with_args:
+@IF_OP32@    mov eax, 0xDEADCAFE
+@IF16@@IF_OP32@    o32 retf 8              ; Pop 8 extra bytes (the two dword arguments)
+@IF32@@IF_OP32@    retf 8                  ; Pop 8 extra bytes (the two dword arguments)

@@ -1,0 +1,81 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: RDMSR/WRMSR (Read/Write Model-Specific Registers)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; RDMSR: ECX=MSR addr, returns EDX:EAX=value (0F 32)
+; WRMSR: ECX=MSR addr, EDX:EAX=value to write (0F 30)
+;
+; Test MSR 0x176 (IA32_SYSENTER_EIP)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; ===============================
+    ; Test 1: WRMSR then RDMSR
+    ; ===============================
+
+    ; Set MSR address in ECX: IA32_SYSENTER_EIP = 0x176
+    mov ecx, 0x176
+
+    ; Set value to write: EDX:EAX = 0x00000000:0xDEADBEEF
+    xor edx, edx
+    mov eax, 0xDEADBEEF
+
+    ; Execute WRMSR
+    db 0x0F, 0x30               ; WRMSR
+
+    ; Clear EAX to prove RDMSR actually reads
+    xor eax, eax
+    xor edx, edx
+
+    ; Execute RDMSR
+    db 0x0F, 0x32               ; RDMSR
+
+    ; Check result in EAX
+    cmp eax, 0xDEADBEEF
+    jne fail
+
+    ; Check EDX is 0 (32-bit MSR)
+    test edx, edx
+    jnz fail
+
+    ; ===============================
+    ; Test 2: Write different MSR
+    ; ===============================
+
+    ; Set MSR address: IA32_SYSENTER_CS = 0x174
+    mov ecx, 0x174
+    mov eax, 0x00000008         ; CS selector value
+    xor edx, edx
+
+    ; Execute WRMSR
+    db 0x0F, 0x30               ; WRMSR
+
+    ; Read back
+    xor eax, eax
+    db 0x0F, 0x32               ; RDMSR
+
+    cmp eax, 0x00000008
+    jne fail
+
+    ; ===============================
+    ; Test 3: Verify first MSR unchanged
+    ; ===============================
+
+    mov ecx, 0x176              ; Back to SYSENTER_EIP
+    xor eax, eax
+    db 0x0F, 0x32               ; RDMSR
+
+    cmp eax, 0xDEADBEEF
+    jne fail
+
+    ; Pass - set EAX to known value
+    mov eax, 0xCCCCCCCC
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt

@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: JMP instructions
+; Tests JMP rel8
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test JMP rel8 forward
+    mov eax, 1
+    jmp skip1               ; rel8 forward jump
+    mov eax, 0xFF           ; This should be skipped
+skip1:
+    inc eax                 ; EAX = 2
+
+    ; Test another JMP rel8 forward
+    mov ebx, 10
+    jmp skip2               ; rel8 forward jump
+    mov ebx, 0xFF           ; This should be skipped
+skip2:
+    inc ebx                 ; EBX = 11
+
+    ; Final state: EAX = 2, EBX = 11
+    hlt

@@ -1,0 +1,206 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CMPS/SCAS string compare/scan instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests string compare/scan with direction flag control.
+; Uses byte (B) and dword (D) variants.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize segment registers and stack (real mode only)
+@IF16@    mov ax, 0
+@IF16@    mov ds, ax
+@IF16@    mov es, ax
+@IF16@    mov esp, 0x1000         ; Stack at 0x1000
+
+    ; =========================================
+    ; Setup: Create test strings in memory
+    ; =========================================
+    cld                     ; Clear DF (forward direction)
+
+    ; Write string1 "ABCD" at 0x2000
+    mov edi, 0x2000
+    mov eax, 0x44434241     ; "DCBA" in little-endian = "ABCD"
+    stosd
+
+    ; Write string2 "ABCD" at 0x2010 (identical)
+    mov edi, 0x2010
+    mov eax, 0x44434241
+    stosd
+
+    ; Write string3 "ABCE" at 0x2020 (different last byte)
+    mov edi, 0x2020
+    mov eax, 0x45434241     ; "ECBA" in little-endian = "ABCE"
+    stosd
+
+    ; =========================================
+    ; Test 1: CMPSB - Compare equal bytes
+    ; =========================================
+    cld
+    mov esi, 0x2000         ; Source: "ABCD"
+    mov edi, 0x2010         ; Dest: "ABCD"
+    cmpsb                   ; Compare [DS:ESI] with [ES:EDI]
+
+    ; Check ZF is set (bytes equal)
+    jnz fail
+
+    ; Check ESI/EDI incremented by 1
+    cmp esi, 0x2001
+    jne fail
+    cmp edi, 0x2011
+    jne fail
+
+    ; =========================================
+    ; Test 2: CMPSB - Compare unequal bytes
+    ; =========================================
+    cld
+    mov esi, 0x2003         ; Last byte of "ABCD" = 'D' (0x44)
+    mov edi, 0x2023         ; Last byte of "ABCE" = 'E' (0x45)
+    cmpsb                   ; Compare [DS:ESI] with [ES:EDI]
+
+    ; Check ZF is clear (bytes unequal)
+    jz fail
+
+    ; =========================================
+    ; Test 3: CMPSD - Compare equal dwords
+    ; =========================================
+    cld
+    mov esi, 0x2000         ; Source: "ABCD"
+    mov edi, 0x2010         ; Dest: "ABCD"
+    cmpsd                   ; Compare [DS:ESI] with [ES:EDI]
+
+    ; Check ZF is set (dwords equal)
+    jnz fail
+
+    ; Check ESI/EDI incremented by 4
+    cmp esi, 0x2004
+    jne fail
+    cmp edi, 0x2014
+    jne fail
+
+    ; =========================================
+    ; Test 4: CMPSD - Compare unequal dwords
+    ; =========================================
+    cld
+    mov esi, 0x2000         ; "ABCD"
+    mov edi, 0x2020         ; "ABCE"
+    cmpsd                   ; Compare
+
+    ; Check ZF is clear (dwords unequal)
+    jz fail
+
+    ; =========================================
+    ; Test 5: SCASB - Scan for byte found
+    ; =========================================
+    cld
+    mov edi, 0x2000         ; Start of "ABCD"
+    mov eax, 0x41           ; Looking for 'A' (0x41)
+    scasb                   ; Compare AL with [ES:EDI]
+
+    ; Check ZF is set ('A' found at first position)
+    jnz fail
+
+    ; Check EDI incremented by 1
+    cmp edi, 0x2001
+    jne fail
+
+    ; =========================================
+    ; Test 6: SCASB - Scan for byte not found
+    ; =========================================
+    cld
+    mov edi, 0x2000         ; Start of "ABCD"
+    mov eax, 0x5A           ; Looking for 'Z' (0x5A)
+    scasb                   ; Compare AL with [ES:EDI]
+
+    ; Check ZF is clear ('A' != 'Z')
+    jz fail
+
+    ; =========================================
+    ; Test 7: SCASD - Scan for dword found
+    ; =========================================
+    cld
+    mov edi, 0x2000         ; "ABCD"
+    mov eax, 0x44434241     ; Looking for "ABCD"
+    scasd                   ; Compare EAX with [ES:EDI]
+
+    ; Check ZF is set (dword found)
+    jnz fail
+
+    ; Check EDI incremented by 4
+    cmp edi, 0x2004
+    jne fail
+
+    ; =========================================
+    ; Test 8: SCASD - Scan for dword not found
+    ; =========================================
+    cld
+    mov edi, 0x2000         ; "ABCD"
+    mov eax, 0x45434241     ; Looking for "ABCE"
+    scasd                   ; Compare EAX with [ES:EDI]
+
+    ; Check ZF is clear (dwords different)
+    jz fail
+
+    ; =========================================
+    ; Test 9: CMPSB with DF=1 (decrement)
+    ; =========================================
+    std                     ; Set DF (backward direction)
+    mov esi, 0x2003         ; Last byte of "ABCD"
+    mov edi, 0x2013         ; Last byte of "ABCD" (copy)
+    cmpsb                   ; Compare
+
+    ; Check ZF is set (bytes equal)
+    jnz fail
+
+    ; Check ESI/EDI decremented by 1
+    cmp esi, 0x2002
+    jne fail
+    cmp edi, 0x2012
+    jne fail
+
+    ; =========================================
+    ; Test 10: SCASB with DF=1 (decrement)
+    ; =========================================
+    std
+    mov edi, 0x2003         ; Last byte of "ABCD" = 'D'
+    mov eax, 0x44           ; Looking for 'D'
+    scasb
+
+    ; Check ZF is set ('D' found)
+    jnz fail
+
+    ; Check EDI decremented by 1
+    cmp edi, 0x2002
+    jne fail
+
+    ; =========================================
+    ; Test 11: CMPSD with DF=1 (decrement)
+    ; =========================================
+    std
+    mov esi, 0x2000
+    mov edi, 0x2010
+    cmpsd
+
+    ; Check ZF is set (dwords equal)
+    jnz fail
+
+    ; Check ESI/EDI decremented by 4
+    cmp esi, 0x1FFC
+    jne fail
+    cmp edi, 0x200C
+    jne fail
+
+    ; =========================================
+    ; All tests passed
+    ; =========================================
+    cld                     ; Clean up: clear DF
+    hlt
+
+fail:
+    cld                     ; Clean up: clear DF
+    mov eax, 0xDEAD
+    hlt

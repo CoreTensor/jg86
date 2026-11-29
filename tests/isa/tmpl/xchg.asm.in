@@ -1,0 +1,68 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: XCHG instruction
+; Tests register exchange operations
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    ; Test XCHG AX, CX
+@IF_OP16@    mov ax, 0x1111
+@IF_OP16@    mov cx, 0x2222
+@IF_OP16@    xchg ax, cx             ; AX = 0x2222, CX = 0x1111
+@IF_OP16@    cmp ax, 0x2222
+@IF_OP16@    jne fail
+@IF_OP16@    mov ax, cx              ; move cx to ax for comparison
+@IF_OP16@    cmp ax, 0x1111
+@IF_OP16@    jne fail
+@IF_OP16@
+@IF_OP16@    ; Test XCHG AX, BX
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    mov bx, 0x4321
+@IF_OP16@    xchg ax, bx             ; AX = 0x4321, BX = 0x1234
+@IF_OP16@    cmp ax, 0x4321
+@IF_OP16@    jne fail
+@IF_OP16@
+@IF_OP16@    ; Test double XCHG (swap back)
+@IF_OP16@    mov ax, 1
+@IF_OP16@    mov cx, 2
+@IF_OP16@    xchg ax, cx             ; AX = 2, CX = 1
+@IF_OP16@    xchg ax, cx             ; AX = 1, CX = 2 (back to original)
+@IF_OP16@    cmp ax, 1
+@IF_OP16@    jne fail
+
+@IF_OP32@    ; Test XCHG EAX, ECX
+@IF_OP32@    mov eax, 0x11111111
+@IF_OP32@    mov ecx, 0x22222222
+@IF_OP32@    xchg eax, ecx           ; EAX = 0x22222222, ECX = 0x11111111
+@IF_OP32@    cmp eax, 0x22222222
+@IF_OP32@    jne fail
+@IF_OP32@    mov eax, ecx            ; move ecx to eax for comparison
+@IF_OP32@    cmp eax, 0x11111111
+@IF_OP32@    jne fail
+@IF_OP32@
+@IF_OP32@    ; Test XCHG EAX, EBX
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    mov ebx, 0x87654321
+@IF_OP32@    xchg eax, ebx           ; EAX = 0x87654321, EBX = 0x12345678
+@IF_OP32@    cmp eax, 0x87654321
+@IF_OP32@    jne fail
+@IF_OP32@
+@IF_OP32@    ; Test double XCHG (swap back)
+@IF_OP32@    mov eax, 1
+@IF_OP32@    mov ecx, 2
+@IF_OP32@    xchg eax, ecx           ; EAX = 2, ECX = 1
+@IF_OP32@    xchg eax, ecx           ; EAX = 1, ECX = 2 (back to original)
+@IF_OP32@    cmp eax, 1
+@IF_OP32@    jne fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

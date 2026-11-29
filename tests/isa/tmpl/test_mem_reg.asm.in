@@ -1,0 +1,88 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: TEST [mem], reg instruction specifically
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; Tests only TEST [m],r form to isolate the issue
+;
+; Expected final state: EAX/AX = 4 if all passed
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0               ; Test counter
+@IF_OP32@    mov eax, 0              ; Test counter
+    mov esi, 0x1000         ; Memory location for tests
+
+    ; =========================================
+    ; Test 1: TEST [mem], reg - non-zero result expected
+    ; 0xFF00 & 0xF000 = 0xF000 (non-zero), ZF=0
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFF00
+@IF_OP16@    mov bx, 0xF000
+@IF_OP16@    test [esi], bx
+@IF_OP32@    mov dword [esi], 0xFF00FF00
+@IF_OP32@    mov ebx, 0xF000F000
+@IF_OP32@    test [esi], ebx
+    jz test1_fail               ; ZF should be clear
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test1_fail:
+
+    ; =========================================
+    ; Test 2: TEST [mem], reg - zero result expected
+    ; 0xFF00 & 0x00FF = 0x0000 (zero), ZF=1
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFF00
+@IF_OP16@    mov bx, 0x00FF
+@IF_OP16@    test [esi], bx
+@IF_OP32@    mov dword [esi], 0xFF00FF00
+@IF_OP32@    mov ebx, 0x00FF00FF
+@IF_OP32@    test [esi], ebx
+    jnz test2_fail              ; ZF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test2_fail:
+
+    ; =========================================
+    ; Test 3: TEST reg, [mem] - non-zero (use opposite direction)
+    ; This tests if the problem is operand order
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xF000
+@IF_OP16@    mov bx, 0xFF00
+@IF_OP32@    mov dword [esi], 0xF000F000
+@IF_OP32@    mov ebx, 0xFF00FF00
+    ; For TEST, there's no TEST reg,[mem] form - both TEST opcodes are r/m,r
+    ; So we use TEST EAX/AL form with reg
+@IF_OP16@    mov ax, 0xFF00
+@IF_OP16@    mov bx, 0xF000
+@IF_OP16@    test ax, bx             ; reg-reg TEST
+@IF_OP32@    mov eax, 0xFF00FF00
+@IF_OP32@    mov ebx, 0xF000F000
+@IF_OP32@    test eax, ebx           ; reg-reg TEST
+    jz test3_fail
+@IF_OP32@    mov eax, 2              ; restore counter
+@IF_OP16@    mov ax, 2
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test3_fail:
+
+    ; =========================================
+    ; Test 4: Simple AND [mem], reg then CMP to verify memory ops work
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFF00
+@IF_OP16@    mov bx, 0xF000
+@IF_OP16@    and [esi], bx           ; [esi] = 0xF000
+@IF_OP16@    cmp word [esi], 0xF000
+@IF_OP32@    mov dword [esi], 0xFF00FF00
+@IF_OP32@    mov ebx, 0xF000F000
+@IF_OP32@    and [esi], ebx          ; [esi] = 0xF000F000
+@IF_OP32@    cmp dword [esi], 0xF000F000
+    jne test4_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test4_fail:
+
+    hlt

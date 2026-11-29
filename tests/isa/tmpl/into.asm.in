@@ -1,0 +1,88 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: INTO instruction (Interrupt on Overflow)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; INTO (CE): If OF=1, generate INT 4; if OF=0, do nothing
+;
+; Note: INTO with OF=1 requires an IDT/IVT handler for vector 4.
+; This test only exercises INTO with OF=0 (no-trap case).
+; Testing OF=1 requires interrupt infrastructure setup.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: INTO with OF=0 - should be a NOP
+    ; =========================================
+    ; Start with known state
+@IF16@    mov ax, 1
+@IF16@    add ax, 1               ; 1+1=2, no overflow, OF=0
+@IF32@    mov eax, 1
+@IF32@    add eax, 1              ; 1+1=2, no overflow, OF=0
+
+    ; INTO should do nothing since OF=0
+    db 0xCE                 ; INTO
+
+    ; If we get here, INTO correctly did nothing
+@IF16@    cmp ax, 2
+@IF32@    cmp eax, 2
+    jne fail
+
+    ; =========================================
+    ; Test 2: INTO with OF=0 after SUB
+    ; =========================================
+@IF16@    mov ax, 10
+@IF16@    sub ax, 5               ; 10-5=5, no overflow, OF=0
+@IF32@    mov eax, 10
+@IF32@    sub eax, 5              ; 10-5=5, no overflow, OF=0
+
+    db 0xCE                 ; INTO - should not trap
+
+@IF16@    cmp ax, 5
+@IF32@    cmp eax, 5
+    jne fail
+
+    ; =========================================
+    ; Test 3: INTO preserves registers when OF=0
+    ; =========================================
+@IF16@    mov bx, 0x1234
+@IF16@    mov cx, 0x5678
+@IF32@    mov ebx, 0x12345678
+@IF32@    mov ecx, 0x56789ABC
+
+    ; Ensure OF=0
+@IF16@    xor ax, ax
+@IF32@    xor eax, eax
+
+    db 0xCE                 ; INTO - should not trap
+
+@IF16@    cmp bx, 0x1234
+@IF32@    cmp ebx, 0x12345678
+    jne fail
+@IF16@    cmp cx, 0x5678
+@IF32@    cmp ecx, 0x56789ABC
+    jne fail
+
+    ; =========================================
+    ; Test 4: INTO with OF=0 after CLC (flags preserved)
+    ; =========================================
+    stc                     ; Set CF=1
+    ; Clear OF without touching CF
+    mov al, 0
+    add al, 0               ; OF=0, CF gets cleared here...
+    stc                     ; Re-set CF=1
+
+    db 0xCE                 ; INTO - should not trap
+
+    jnc fail                ; CF should still be 1
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

@@ -1,0 +1,170 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Word-size string operations
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; MOVSW: Move word from [DS:SI] to [ES:DI]
+; LODSW: Load word from [DS:SI] to AX
+; STOSW: Store AX to [ES:DI]
+; CMPSW: Compare [DS:SI] with [ES:DI]
+; SCASW: Compare AX with [ES:DI]
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    cld                     ; Clear direction flag (forward)
+
+    ; =========================================
+    ; Test 1: STOSW - Store word
+    ; =========================================
+@IF_OP16@    mov di, 0x1000          ; Destination address
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    stosw                   ; [ES:DI] = AX, DI += 2
+@IF_OP16@    cmp word [0x1000], 0x1234
+@IF_OP16@    jne near fail
+@IF_OP16@    cmp di, 0x1002          ; DI should have advanced by 2
+@IF_OP32@    mov edi, 0x1000
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    stosd                   ; [ES:EDI] = EAX, EDI += 4
+@IF_OP32@    cmp dword [0x1000], 0x12345678
+@IF_OP32@    jne near fail
+@IF_OP32@    cmp edi, 0x1004         ; EDI should have advanced by 4
+    jne near fail
+
+    ; =========================================
+    ; Test 2: LODSW - Load word
+    ; =========================================
+@IF_OP16@    mov si, 0x1000          ; Source address (has 0x1234 from test 1)
+@IF_OP16@    xor ax, ax              ; Clear AX
+@IF_OP16@    lodsw                   ; AX = [DS:SI], SI += 2
+@IF_OP16@    cmp ax, 0x1234
+@IF_OP16@    jne near fail
+@IF_OP16@    cmp si, 0x1002          ; SI should have advanced by 2
+@IF_OP32@    mov esi, 0x1000         ; Source address (has 0x12345678 from test 1)
+@IF_OP32@    xor eax, eax            ; Clear EAX
+@IF_OP32@    lodsd                   ; EAX = [DS:ESI], ESI += 4
+@IF_OP32@    cmp eax, 0x12345678
+@IF_OP32@    jne near fail
+@IF_OP32@    cmp esi, 0x1004         ; ESI should have advanced by 4
+    jne near fail
+
+    ; =========================================
+    ; Test 3: MOVSW - Move word
+    ; =========================================
+    ; Set up source data
+@IF_OP16@    mov word [0x1100], 0xABCD
+@IF_OP16@    mov si, 0x1100          ; Source
+@IF_OP16@    mov di, 0x1200          ; Destination
+@IF_OP16@    movsw                   ; [ES:DI] = [DS:SI]
+@IF_OP16@    cmp word [0x1200], 0xABCD
+@IF_OP16@    jne near fail
+@IF_OP16@    cmp si, 0x1102          ; SI advanced by 2
+@IF_OP16@    jne near fail
+@IF_OP16@    cmp di, 0x1202          ; DI advanced by 2
+@IF_OP32@    mov dword [0x1100], 0xABCDEF01
+@IF_OP32@    mov esi, 0x1100         ; Source
+@IF_OP32@    mov edi, 0x1200         ; Destination
+@IF_OP32@    movsd                   ; [ES:EDI] = [DS:ESI]
+@IF_OP32@    cmp dword [0x1200], 0xABCDEF01
+@IF_OP32@    jne near fail
+@IF_OP32@    cmp esi, 0x1104         ; ESI advanced by 4
+@IF_OP32@    jne near fail
+@IF_OP32@    cmp edi, 0x1204         ; EDI advanced by 4
+    jne near fail
+
+    ; =========================================
+    ; Test 4: CMPSW - Compare equal words
+    ; =========================================
+@IF_OP16@    mov word [0x1300], 0x5555
+@IF_OP16@    mov word [0x1400], 0x5555
+@IF_OP16@    mov si, 0x1300
+@IF_OP16@    mov di, 0x1400
+@IF_OP16@    cmpsw                   ; Compare [DS:SI] with [ES:DI]
+@IF_OP16@    jne near fail           ; Should be equal (ZF=1)
+@IF_OP16@    cmp si, 0x1302
+@IF_OP16@    jne near fail
+@IF_OP16@    cmp di, 0x1402
+@IF_OP32@    mov dword [0x1300], 0x55555555
+@IF_OP32@    mov dword [0x1400], 0x55555555
+@IF_OP32@    mov esi, 0x1300
+@IF_OP32@    mov edi, 0x1400
+@IF_OP32@    cmpsd                   ; Compare [DS:ESI] with [ES:EDI]
+@IF_OP32@    jne near fail           ; Should be equal (ZF=1)
+@IF_OP32@    cmp esi, 0x1304
+@IF_OP32@    jne near fail
+@IF_OP32@    cmp edi, 0x1404
+    jne near fail
+
+    ; =========================================
+    ; Test 5: CMPSW - Compare unequal words
+    ; =========================================
+@IF_OP16@    mov word [0x1300], 0x1111
+@IF_OP16@    mov word [0x1400], 0x2222
+@IF_OP16@    mov si, 0x1300
+@IF_OP16@    mov di, 0x1400
+@IF_OP16@    cmpsw                   ; Compare [DS:SI] with [ES:DI]
+@IF_OP16@    je near fail            ; Should NOT be equal (ZF=0)
+@IF_OP32@    mov dword [0x1300], 0x11111111
+@IF_OP32@    mov dword [0x1400], 0x22222222
+@IF_OP32@    mov esi, 0x1300
+@IF_OP32@    mov edi, 0x1400
+@IF_OP32@    cmpsd                   ; Compare [DS:ESI] with [ES:EDI]
+@IF_OP32@    je near fail            ; Should NOT be equal (ZF=0)
+
+    ; =========================================
+    ; Test 6: SCASW - Scan for matching word
+    ; =========================================
+@IF_OP16@    mov word [0x1500], 0x9999
+@IF_OP16@    mov di, 0x1500
+@IF_OP16@    mov ax, 0x9999
+@IF_OP16@    scasw                   ; Compare AX with [ES:DI]
+@IF_OP16@    jne near fail           ; Should match (ZF=1)
+@IF_OP16@    cmp di, 0x1502          ; DI advanced by 2
+@IF_OP32@    mov dword [0x1500], 0x99999999
+@IF_OP32@    mov edi, 0x1500
+@IF_OP32@    mov eax, 0x99999999
+@IF_OP32@    scasd                   ; Compare EAX with [ES:EDI]
+@IF_OP32@    jne near fail           ; Should match (ZF=1)
+@IF_OP32@    cmp edi, 0x1504         ; EDI advanced by 4
+    jne near fail
+
+    ; =========================================
+    ; Test 7: SCASW - Scan for non-matching word
+    ; =========================================
+@IF_OP16@    mov word [0x1500], 0xAAAA
+@IF_OP16@    mov di, 0x1500
+@IF_OP16@    mov ax, 0xBBBB
+@IF_OP16@    scasw                   ; Compare AX with [ES:DI]
+@IF_OP16@    je near fail            ; Should NOT match (ZF=0)
+@IF_OP32@    mov dword [0x1500], 0xAAAAAAAA
+@IF_OP32@    mov edi, 0x1500
+@IF_OP32@    mov eax, 0xBBBBBBBB
+@IF_OP32@    scasd                   ; Compare EAX with [ES:EDI]
+@IF_OP32@    je near fail            ; Should NOT match (ZF=0)
+
+    ; =========================================
+    ; Test 8: STD - Reverse direction
+    ; =========================================
+    std                     ; Set direction flag (backward)
+@IF_OP16@    mov di, 0x1600
+@IF_OP16@    mov ax, 0xCCCC
+@IF_OP16@    stosw                   ; Store and decrement
+@IF_OP16@    cmp di, 0x15FE          ; DI should have decremented by 2
+@IF_OP32@    mov edi, 0x1600
+@IF_OP32@    mov eax, 0xCCCCCCCC
+@IF_OP32@    stosd                   ; Store and decrement
+@IF_OP32@    cmp edi, 0x15FC         ; EDI should have decremented by 4
+    jne near fail
+
+    cld                     ; Restore forward direction
+
+    ; All tests passed
+    hlt
+
+fail:
+    cld
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

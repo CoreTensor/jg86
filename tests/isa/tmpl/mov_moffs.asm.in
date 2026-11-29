@@ -1,0 +1,85 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOV moffs (A0-A3)
+; Tests direct memory offset addressing (no ModR/M)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Opcodes: A0 MOV AL,[moffs], A1 MOV AX/EAX,[moffs],
+;          A2 MOV [moffs],AL, A3 MOV [moffs],AX/EAX
+;
+; Expected: EAX=0xCAFEBABE, EBX=0x000000BE (byte load)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test 1: MOV [moffs], EAX then MOV EAX, [moffs]
+    mov eax, 0xCAFEBABE
+
+@IF16@    ; A3: MOV [moffs16], AX (16-bit mode stores AX, need 66h for EAX)
+@IF16@    db 0x66, 0xA3           ; 66h prefix + A3
+@IF16@    dw 0x0200               ; moffs16 = 0x0200
+@IF16@
+@IF16@    ; Clear EAX, then reload
+@IF16@    xor eax, eax
+@IF16@
+@IF16@    ; A1: MOV EAX, [moffs16]
+@IF16@    db 0x66, 0xA1           ; 66h prefix + A1
+@IF16@    dw 0x0200               ; moffs16 = 0x0200
+
+@IF32@    ; A3: MOV [moffs32], EAX
+@IF32@    db 0xA3                  ; A3 opcode
+@IF32@    dd 0x00000200            ; moffs32 = 0x0200
+@IF32@
+@IF32@    ; Clear EAX, then reload
+@IF32@    xor eax, eax
+@IF32@
+@IF32@    ; A1: MOV EAX, [moffs32]
+@IF32@    db 0xA1                  ; A1 opcode
+@IF32@    dd 0x00000200            ; moffs32 = 0x0200
+
+    ; Verify EAX = 0xCAFEBABE
+    cmp eax, 0xCAFEBABE
+    jne fail
+
+    ; Test 2: MOV [moffs], AL then MOV AL, [moffs]
+    mov al, 0xBE
+
+@IF16@    ; A2: MOV [moffs8], AL
+@IF16@    db 0xA2                  ; A2 opcode
+@IF16@    dw 0x0300               ; moffs16 = 0x0300
+@IF16@
+@IF16@    ; Clear AL
+@IF16@    xor eax, eax
+@IF16@
+@IF16@    ; A0: MOV AL, [moffs8]
+@IF16@    db 0xA0                  ; A0 opcode
+@IF16@    dw 0x0300               ; moffs16 = 0x0300
+
+@IF32@    ; A2: MOV [moffs8], AL
+@IF32@    db 0xA2                  ; A2 opcode
+@IF32@    dd 0x00000300            ; moffs32 = 0x0300
+@IF32@
+@IF32@    ; Clear AL
+@IF32@    xor eax, eax
+@IF32@
+@IF32@    ; A0: MOV AL, [moffs8]
+@IF32@    db 0xA0                  ; A0 opcode
+@IF32@    dd 0x00000300            ; moffs32 = 0x0300
+
+    ; Verify AL = 0xBE (EAX = 0x000000BE after xor + byte load)
+    cmp al, 0xBE
+    jne fail
+
+    ; Move AL to EBX for difftest visibility
+    movzx ebx, al
+
+    ; Reload EAX with full value for final state
+    mov eax, 0xCAFEBABE
+
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt

@@ -1,0 +1,118 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: JCXZ/JECXZ conditional jumps
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; JCXZ: Jump if CX is zero (16-bit operand)
+; JECXZ: Jump if ECX is zero (32-bit operand)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: JCXZ/JECXZ taken when counter is 0
+    ; =========================================
+@IF_OP16@    xor cx, cx              ; CX = 0
+@IF_OP16@    jcxz test1_ok           ; Should jump
+@IF_OP32@    xor ecx, ecx            ; ECX = 0
+@IF_OP32@    jecxz test1_ok          ; Should jump
+    jmp fail                ; Should not reach here
+test1_ok:
+
+    ; =========================================
+    ; Test 2: JCXZ/JECXZ not taken when counter is non-zero
+    ; =========================================
+@IF_OP16@    mov cx, 1               ; CX = 1
+@IF_OP16@    jcxz test2_fail         ; Should NOT jump
+@IF_OP32@    mov ecx, 1              ; ECX = 1
+@IF_OP32@    jecxz test2_fail        ; Should NOT jump
+    jmp test2_ok
+test2_fail:
+    jmp fail
+test2_ok:
+
+    ; =========================================
+    ; Test 3: JCXZ/JECXZ with max value
+    ; =========================================
+@IF_OP16@    mov cx, 0xFFFF
+@IF_OP16@    jcxz test3_fail
+@IF_OP32@    mov ecx, 0xFFFFFFFF
+@IF_OP32@    jecxz test3_fail
+    jmp test3_ok
+test3_fail:
+    jmp fail
+test3_ok:
+
+    ; =========================================
+    ; Test 4: JCXZ/JECXZ after decrement to zero
+    ; =========================================
+@IF_OP16@    mov cx, 1
+@IF_OP16@    dec cx                  ; CX = 0
+@IF_OP16@    jcxz test4_ok
+@IF_OP32@    mov ecx, 1
+@IF_OP32@    dec ecx                 ; ECX = 0
+@IF_OP32@    jecxz test4_ok
+    jmp fail
+test4_ok:
+
+    ; =========================================
+    ; Test 5: JCXZ/JECXZ doesn't depend on flags
+    ; =========================================
+    ; Set various flags
+    stc                     ; CF = 1
+@IF_OP16@    mov ax, 0
+@IF_OP16@    cmp ax, ax              ; ZF = 1
+@IF_OP16@    mov cx, 0               ; CX = 0
+@IF_OP16@    jcxz test5_ok           ; Should jump regardless of flags
+@IF_OP32@    mov eax, 0
+@IF_OP32@    cmp eax, eax            ; ZF = 1
+@IF_OP32@    mov ecx, 0              ; ECX = 0
+@IF_OP32@    jecxz test5_ok          ; Should jump regardless of flags
+    jmp fail
+test5_ok:
+
+    ; =========================================
+    ; Test 6: JCXZ/JECXZ forward and backward jumps
+    ; =========================================
+@IF_OP16@    mov cx, 0
+@IF_OP32@    mov ecx, 0
+    jmp test6_forward
+test6_backward:
+@IF_OP16@    jcxz test6_done
+@IF_OP32@    jecxz test6_done
+    jmp fail
+test6_forward:
+@IF_OP16@    jcxz test6_backward     ; Jump backward
+@IF_OP32@    jecxz test6_backward
+    jmp fail
+test6_done:
+
+    ; =========================================
+    ; Test 7: Loop-like pattern with JCXZ/JECXZ
+    ; =========================================
+@IF_OP16@    mov cx, 3               ; Loop 3 times
+@IF_OP16@    xor ax, ax              ; Counter = 0
+@IF_OP32@    mov ecx, 3              ; Loop 3 times
+@IF_OP32@    xor eax, eax            ; Counter = 0
+test7_loop:
+@IF_OP16@    jcxz test7_exit
+@IF_OP16@    inc ax
+@IF_OP16@    dec cx
+@IF_OP32@    jecxz test7_exit
+@IF_OP32@    inc eax
+@IF_OP32@    dec ecx
+    jmp test7_loop
+test7_exit:
+@IF_OP16@    cmp ax, 3               ; Should have looped 3 times
+@IF_OP32@    cmp eax, 3
+    jne fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

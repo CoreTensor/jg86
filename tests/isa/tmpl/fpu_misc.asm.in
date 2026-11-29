@@ -1,0 +1,161 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU miscellaneous instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FLD1: Load +1.0
+; FLDZ: Load +0.0
+; FLDPI: Load pi
+; FLDL2E: Load log2(e)
+; FLDL2T: Load log2(10)
+; FLDLG2: Load log10(2)
+; FLDLN2: Load ln(2)
+; FXCH: Exchange registers
+; FFREE: Free register
+; FNOP: No operation
+; FDECSTP/FINCSTP: Decrement/increment stack pointer
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; =========================================
+    ; Test 1: FLD1 - Load 1.0
+    ; =========================================
+    fld1
+    fst dword [0x1000]
+    mov eax, [0x1000]
+    cmp eax, 0x3F800000     ; 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 2: FLDZ - Load 0.0
+    ; =========================================
+    fldz
+    fst dword [0x1004]
+    mov eax, [0x1004]
+    cmp eax, 0x00000000     ; +0.0
+    jne fail
+
+    ; =========================================
+    ; Test 3: FLDPI - Load pi (3.14159...)
+    ; =========================================
+    fldpi
+    fst dword [0x1008]
+    mov eax, [0x1008]
+    ; pi as float32 = 0x40490FDB
+    cmp eax, 0x40490FDB
+    jne fail
+
+    ; =========================================
+    ; Test 4: FLDL2E - Load log2(e)
+    ; =========================================
+    ; log2(e) ~= 1.4427 = 0x3FB8AA3B
+    fldl2e
+    fst dword [0x100C]
+    mov eax, [0x100C]
+    cmp eax, 0x3FB8AA3B
+    jne fail
+
+    ; =========================================
+    ; Test 5: FLDL2T - Load log2(10)
+    ; =========================================
+    ; log2(10) ~= 3.3219 = 0x40549A78
+    fldl2t
+    fst dword [0x1010]
+    mov eax, [0x1010]
+    cmp eax, 0x40549A78
+    jne fail
+
+    ; =========================================
+    ; Test 6: FLDLG2 - Load log10(2)
+    ; =========================================
+    ; log10(2) ~= 0.30103 = 0x3E9A209B
+    fldlg2
+    fst dword [0x1014]
+    mov eax, [0x1014]
+    cmp eax, 0x3E9A209B
+    jne fail
+
+    ; =========================================
+    ; Test 7: FLDLN2 - Load ln(2)
+    ; =========================================
+    ; ln(2) ~= 0.6931 = 0x3F317218
+    fldln2
+    fst dword [0x1018]
+    mov eax, [0x1018]
+    cmp eax, 0x3F317218
+    jne fail
+
+    ; =========================================
+    ; Test 8: FXCH - Exchange ST(0) and ST(1)
+    ; =========================================
+    finit
+    fld1                    ; ST(0) = 1.0
+    fldpi                   ; ST(0) = pi, ST(1) = 1.0
+    fxch st1                ; ST(0) = 1.0, ST(1) = pi
+    fst dword [0x1020]
+    mov eax, [0x1020]
+    cmp eax, 0x3F800000     ; Should be 1.0 now
+    jne fail
+
+    ; =========================================
+    ; Test 9: FNOP - No operation
+    ; =========================================
+    finit
+    fld1
+    fnop                    ; Should not change anything
+    fst dword [0x1024]
+    mov eax, [0x1024]
+    cmp eax, 0x3F800000     ; Still 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 10: FDECSTP - Decrement stack pointer
+    ; =========================================
+    finit
+    fnstsw ax
+    shr ax, 11
+    and ax, 7               ; TOP = 0
+    cmp ax, 0
+    jne fail
+
+    fdecstp                 ; TOP becomes 7
+    fnstsw ax
+    shr ax, 11
+    and ax, 7
+    cmp ax, 7
+    jne fail
+
+    ; =========================================
+    ; Test 11: FINCSTP - Increment stack pointer
+    ; =========================================
+    fincstp                 ; TOP becomes 0 again
+    fnstsw ax
+    shr ax, 11
+    and ax, 7
+    cmp ax, 0
+    jne fail
+
+    ; =========================================
+    ; Test 12: FFREE - Free register
+    ; =========================================
+    finit
+    fld1                    ; Load into ST(0)
+    ffree st0               ; Mark ST(0) as empty
+    ; Can't easily verify tag word without FSTENV
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

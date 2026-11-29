@@ -1,0 +1,77 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CMP with memory operands
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; Tests CMP r,[m] and CMP [m],r forms
+;
+; Expected final state: EAX/AX = test pass count (should be 4)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0               ; Test counter
+@IF_OP32@    mov eax, 0              ; Test counter
+    mov esi, 0x1000         ; Memory location for tests
+
+    ; =========================================
+    ; Test 1: CMP [mem], reg (equal)
+    ; =========================================
+@IF_OP16@    mov word [esi], 42
+@IF_OP16@    mov bx, 42
+@IF_OP16@    cmp [esi], bx           ; 42 - 42 = 0, ZF=1
+@IF_OP32@    mov dword [esi], 42
+@IF_OP32@    mov ebx, 42
+@IF_OP32@    cmp [esi], ebx          ; 42 - 42 = 0, ZF=1
+    jnz test1_fail              ; ZF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test1_fail:
+
+    ; =========================================
+    ; Test 2: CMP [mem], reg (mem > reg, no borrow)
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    mov bx, 50
+@IF_OP16@    cmp [esi], bx           ; 100 - 50 = 50, CF=0
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    mov ebx, 50
+@IF_OP32@    cmp [esi], ebx          ; 100 - 50 = 50, CF=0
+    jc test2_fail               ; CF should be clear
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test2_fail:
+
+    ; =========================================
+    ; Test 3: CMP reg, [mem] (reg < mem, borrow)
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    mov bx, 50
+@IF_OP16@    cmp bx, [esi]           ; 50 - 100 = -50, CF=1
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    mov ebx, 50
+@IF_OP32@    cmp ebx, [esi]          ; 50 - 100 = -50, CF=1
+    jnc test3_fail              ; CF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test3_fail:
+
+    ; =========================================
+    ; Test 4: CMP reg, [mem] (equal)
+    ; =========================================
+@IF_OP16@    mov word [esi], 99
+@IF_OP16@    mov bx, 99
+@IF_OP16@    cmp bx, [esi]           ; 99 - 99 = 0, ZF=1
+@IF_OP32@    mov dword [esi], 99
+@IF_OP32@    mov ebx, 99
+@IF_OP32@    cmp ebx, [esi]          ; 99 - 99 = 0, ZF=1
+    jnz test4_fail              ; ZF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test4_fail:
+
+    ; All tests complete
+    ; EAX/AX = 4 if all passed
+    hlt

@@ -1,0 +1,122 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU comparison instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FCOM: Compare ST(0) with operand
+; FCOMP: Compare and pop
+; FCOMI: Compare and set EFLAGS (P6+)
+; FTST: Compare ST(0) with 0.0
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; Store constants
+    mov dword [0x1000], 0x3F800000  ; 1.0
+    mov dword [0x1004], 0x40000000  ; 2.0
+    mov dword [0x1008], 0x00000000  ; 0.0
+    mov dword [0x100C], 0xBF800000  ; -1.0
+
+    ; =========================================
+    ; Test 1: FCOM - Compare 2.0 with 1.0 (greater)
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fcom dword [0x1000]     ; Compare with 1.0
+    fstsw ax                ; Store status to AX
+    sahf                    ; Load AH into FLAGS
+    ja test1_ok             ; Jump if above (CF=0, ZF=0)
+    jmp fail
+test1_ok:
+
+    ; =========================================
+    ; Test 2: FCOM - Compare 1.0 with 2.0 (less)
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fcom dword [0x1004]     ; Compare with 2.0
+    fstsw ax
+    sahf
+    jb test2_ok             ; Jump if below (CF=1)
+    jmp fail
+test2_ok:
+
+    ; =========================================
+    ; Test 3: FCOM - Compare equal values
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fcom dword [0x1000]     ; Compare with 1.0
+    fstsw ax
+    sahf
+    je test3_ok             ; Jump if equal (ZF=1)
+    jmp fail
+test3_ok:
+
+    ; =========================================
+    ; Test 4: FTST - Test positive value
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 1.0
+    ftst                    ; Compare with 0.0
+    fstsw ax
+    sahf
+    ja test4_ok             ; Should be above 0
+    jmp fail
+test4_ok:
+
+    ; =========================================
+    ; Test 5: FTST - Test negative value
+    ; =========================================
+    fld dword [0x100C]      ; ST(0) = -1.0
+    ftst
+    fstsw ax
+    sahf
+    jb test5_ok             ; Should be below 0
+    jmp fail
+test5_ok:
+
+    ; =========================================
+    ; Test 6: FTST - Test zero
+    ; =========================================
+    fld dword [0x1008]      ; ST(0) = 0.0
+    ftst
+    fstsw ax
+    sahf
+    je test6_ok             ; Should be equal to 0
+    jmp fail
+test6_ok:
+
+    ; =========================================
+    ; Test 7: FCOMI - Compare with EFLAGS (P6+)
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0, ST(1) = 1.0
+    fcomi st0, st1          ; Compare ST(0)=2.0 with ST(1)=1.0
+    ja test7_ok             ; Should be above
+    jmp fail
+test7_ok:
+
+    ; =========================================
+    ; Test 8: FCOMIP - Compare, set EFLAGS, and pop
+    ; =========================================
+    finit
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fld dword [0x1004]      ; ST(0) = 2.0
+    fcomip st0, st1         ; Compare and pop
+    ja test8_ok
+    jmp fail
+test8_ok:
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

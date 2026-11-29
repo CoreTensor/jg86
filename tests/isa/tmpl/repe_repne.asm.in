@@ -1,0 +1,242 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: REPE/REPNE conditional string operations
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests REPE (F3) and REPNE (F2) prefix behavior with CMPS/SCAS.
+; REPE: repeat while equal (ZF=1)
+; REPNE: repeat while not equal (ZF=0)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize segment registers and stack (real mode only)
+@IF16@    mov ax, 0
+@IF16@    mov ds, ax
+@IF16@    mov es, ax
+@IF16@    mov esp, 0x1000
+
+    ; =========================================
+    ; Setup: Create test strings in memory
+    ; Use contiguous layout for CMPSD/SCASD tests
+    ; =========================================
+    cld                     ; Clear DF (forward direction)
+
+    ; Write string1 "AAAB" at 0x2000
+    mov edi, 0x2000
+    mov eax, 0x42414141     ; "BAAA" in little-endian = "AAAB"
+    stosd
+
+    ; Write string2 "AAAB" at 0x2004 (contiguous, identical)
+    ; stosd advances EDI, so now at 0x2004
+    mov eax, 0x42414141
+    stosd                   ; at 0x2004
+
+    ; Write string3 "AACB" at 0x2008 (different at byte 2)
+    mov eax, 0x42434141     ; "BCAA" in little-endian = "AACB"
+    stosd                   ; at 0x2008
+
+    ; Write search string "XYZW" at 0x200C
+    mov eax, 0x57595A58     ; "WZYX" in little-endian = "XYZW"
+    stosd                   ; at 0x200C
+
+    ; =========================================
+    ; Test 1: REPE CMPSB - All bytes equal
+    ; Compare "AAAB" with "AAAB" (4 bytes)
+    ; Should compare all 4 bytes, ECX=0, ZF=1
+    ; =========================================
+    cld
+    mov esi, 0x2000         ; Source: "AAAB"
+    mov edi, 0x2004         ; Dest: "AAAB"
+    mov ecx, 4              ; Count
+    repe cmpsb              ; Compare while equal
+
+    ; Check ECX = 0 (all bytes compared)
+    cmp ecx, 0
+    jne fail
+
+    ; Check ZF = 1 (last compare was equal)
+    jnz fail
+
+    ; Check ESI advanced by 4
+    cmp esi, 0x2004
+    jne fail
+
+    ; Check EDI advanced by 4
+    cmp edi, 0x2008
+    jne fail
+
+    ; =========================================
+    ; Test 2: REPE CMPSB - Stop when unequal
+    ; Compare "AAAB" with "AACB" (4 bytes)
+    ; Bytes 0,1 match (A,A), byte 2 differs (A vs C)
+    ; After mismatch: ECX decremented, then exit
+    ; ECX=1, ESI/EDI advanced by 3
+    ; =========================================
+    cld
+    mov esi, 0x2000         ; Source: "AAAB"
+    mov edi, 0x2008         ; Dest: "AACB"
+    mov ecx, 4              ; Count
+    repe cmpsb              ; Compare while equal
+
+    ; Check ECX = 1 (3 compares done, dec after mismatch)
+    cmp ecx, 1
+    jne fail
+
+    ; Check ZF = 0 (mismatch found)
+    jz fail
+
+    ; Check ESI = 0x2003 (advanced by 3)
+    cmp esi, 0x2003
+    jne fail
+
+    ; Check EDI = 0x200B (advanced by 3)
+    cmp edi, 0x200B
+    jne fail
+
+    ; =========================================
+    ; Test 3: REPNE SCASB - Find byte
+    ; Scan "XYZW" for 'Z' (byte 2)
+    ; Should stop at byte 2, ECX=2, ZF=1
+    ; =========================================
+    cld
+    mov edi, 0x200C         ; "XYZW"
+    mov eax, 'Z'            ; Looking for 'Z' (0x5A)
+    mov ecx, 4              ; Count
+    repne scasb             ; Scan while not equal
+
+    ; Check ECX = 2 (stopped after finding 'Z')
+    cmp ecx, 2
+    jne fail
+
+    ; Check ZF = 1 (found 'Z')
+    jnz fail
+
+    ; Check EDI = 0x200E (past 'Z')
+    cmp edi, 0x200E
+    jne fail
+
+    ; =========================================
+    ; Test 4: REPNE SCASB - Byte not found
+    ; Scan "XYZW" for 'Q' (not present)
+    ; Should scan all 4 bytes, ECX=0, ZF=0
+    ; =========================================
+    cld
+    mov edi, 0x200C         ; "XYZW"
+    mov eax, 'Q'            ; Looking for 'Q' (0x51)
+    mov ecx, 4              ; Count
+    repne scasb             ; Scan while not equal
+
+    ; Check ECX = 0 (scanned all bytes)
+    cmp ecx, 0
+    jne fail
+
+    ; Check ZF = 0 (never found 'Q')
+    jz fail
+
+    ; Check EDI = 0x2010 (advanced by 4)
+    cmp edi, 0x2010
+    jne fail
+
+    ; =========================================
+    ; Test 5: REPE CMPSB - Immediate mismatch (first byte differs)
+    ; Compare "AAAB" with "XYZW" (4 bytes)
+    ; First compare happens, then check. ECX=3, ZF=0
+    ; =========================================
+    cld
+    mov esi, 0x2000         ; Source: "AAAB"
+    mov edi, 0x200C         ; Dest: "XYZW"
+    mov ecx, 4              ; Count
+    repe cmpsb              ; Compare while equal
+
+    ; Check ECX = 3 (stopped after first byte)
+    cmp ecx, 3
+    jne fail
+
+    ; Check ZF = 0 (mismatch at first byte)
+    jz fail
+
+    ; =========================================
+    ; Test 6: REPNE SCASB - Immediate match (first byte)
+    ; Scan "XYZW" for 'X' (first byte)
+    ; Should stop after first byte, ECX=3, ZF=1
+    ; =========================================
+    cld
+    mov edi, 0x200C         ; "XYZW"
+    mov eax, 'X'            ; Looking for 'X' (0x58)
+    mov ecx, 4              ; Count
+    repne scasb             ; Scan while not equal
+
+    ; Check ECX = 3 (stopped after first byte)
+    cmp ecx, 3
+    jne fail
+
+    ; Check ZF = 1 (found 'X' immediately)
+    jnz fail
+
+    ; =========================================
+    ; Test 7: REPE with ECX=0 (no operation)
+    ; Should not perform any compare, registers unchanged
+    ; =========================================
+    cld
+    mov esi, 0x2000
+    mov edi, 0x2008
+    mov ecx, 0              ; Count = 0
+    repe cmpsb              ; Should do nothing
+
+    ; Check ECX still 0
+    cmp ecx, 0
+    jne fail
+
+    ; Check ESI unchanged
+    cmp esi, 0x2000
+    jne fail
+
+    ; Check EDI unchanged
+    cmp edi, 0x2008
+    jne fail
+
+    ; =========================================
+    ; Test 8: REPNE with ECX=0 (no operation)
+    ; =========================================
+    cld
+    mov edi, 0x200C
+    mov eax, 'Z'
+    mov ecx, 0              ; Count = 0
+    repne scasb             ; Should do nothing
+
+    ; Check ECX still 0
+    cmp ecx, 0
+    jne fail
+
+    ; Check EDI unchanged
+    cmp edi, 0x200C
+    jne fail
+
+    ; =========================================
+    ; Test 9: REPE CMPSD (dword compare)
+    ; Compare two identical dwords
+    ; =========================================
+    cld
+    mov esi, 0x2000         ; "AAAB"
+    mov edi, 0x2004         ; "AAAB" (identical)
+    mov ecx, 1              ; 1 dword
+    repe cmpsd
+
+    ; Check ECX = 0 (compared 1 dword)
+    cmp ecx, 0
+    jne fail
+
+    ; Check ZF = 1 (equal)
+    jnz fail
+
+    ; =========================================
+    ; All tests passed
+    ; =========================================
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt

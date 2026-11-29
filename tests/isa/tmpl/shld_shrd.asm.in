@@ -1,0 +1,150 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: SHLD/SHRD double-precision shift
+; Tests SHLD and SHRD instructions with immediate and CL count variants
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; SHLD: Shift left double-precision - shifts bits from source into dest from right
+;   SHLD dest, src, count: dest = (dest << count) | (src >> (operand_size - count))
+;
+; SHRD: Shift right double-precision - shifts bits from source into dest from left
+;   SHRD dest, src, count: dest = (dest >> count) | (src << (operand_size - count))
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================================================
+    ; Test SHLD with immediate count = 4
+    ; =========================================================================
+
+@IF_OP16@    mov ax, 0x1234          ; dest
+@IF_OP16@    mov dx, 0xABCD          ; src
+@IF_OP16@    shld ax, dx, 4          ; shift left 4, fill with DX[15:12]
+@IF_OP16@    ; Expected: AX = 0x234A (0x1234 << 4) | (0xABCD >> 12)
+@IF_OP16@    ;                       = 0x2340 | 0xA = 0x234A
+@IF_OP16@    cmp ax, 0x234A
+@IF_OP32@    mov eax, 0x12345678     ; dest
+@IF_OP32@    mov edx, 0xABCDEF00     ; src
+@IF_OP32@    shld eax, edx, 4        ; shift left 4, fill with EDX[31:28]
+@IF_OP32@    ; Expected: EAX = 0x2345678A (0x12345678 << 4) | (0xABCDEF00 >> 28)
+@IF_OP32@    ;                           = 0x23456780 | 0xA = 0x2345678A
+@IF_OP32@    cmp eax, 0x2345678A
+    jne near fail
+
+    ; =========================================================================
+    ; Test SHLD with immediate count = 8
+    ; =========================================================================
+
+@IF_OP16@    mov ax, 0x1122
+@IF_OP16@    mov bx, 0xFF00
+@IF_OP16@    shld ax, bx, 8
+@IF_OP16@    ; Expected: AX = 0x22FF
+@IF_OP16@    ; (0x1122 << 8) | (0xFF00 >> 8) = 0x2200 | 0xFF = 0x22FF
+@IF_OP16@    cmp ax, 0x22FF
+@IF_OP32@    mov eax, 0x11223344
+@IF_OP32@    mov ebx, 0xFF00FF00
+@IF_OP32@    shld eax, ebx, 8
+@IF_OP32@    ; Expected: EAX = 0x223344FF
+@IF_OP32@    ; (0x11223344 << 8) | (0xFF00FF00 >> 24) = 0x22334400 | 0xFF = 0x223344FF
+@IF_OP32@    cmp eax, 0x223344FF
+    jne near fail
+
+    ; =========================================================================
+    ; Test SHRD with immediate count = 4
+    ; =========================================================================
+
+@IF_OP16@    mov ax, 0x1234          ; dest
+@IF_OP16@    mov dx, 0xABCD          ; src
+@IF_OP16@    shrd ax, dx, 4          ; shift right 4, fill with DX[3:0]
+@IF_OP16@    ; Expected: AX = 0xD123 (0x1234 >> 4) | (0xABCD << 12)
+@IF_OP16@    ;                       = 0x0123 | 0xD000 = 0xD123
+@IF_OP16@    cmp ax, 0xD123
+@IF_OP32@    mov eax, 0x12345678     ; dest
+@IF_OP32@    mov edx, 0xABCDEF00     ; src
+@IF_OP32@    shrd eax, edx, 4        ; shift right 4, fill with EDX[3:0]
+@IF_OP32@    ; Expected: EAX = 0x01234567 (0x12345678 >> 4) | (0xABCDEF00 << 28)
+@IF_OP32@    ;                           = 0x01234567 | 0x00000000 = 0x01234567
+@IF_OP32@    cmp eax, 0x01234567
+    jne near fail
+
+    ; =========================================================================
+    ; Test SHRD with immediate count = 8
+    ; =========================================================================
+
+@IF_OP16@    mov ax, 0x1122
+@IF_OP16@    mov bx, 0xFF00
+@IF_OP16@    shrd ax, bx, 8
+@IF_OP16@    ; Expected: AX = 0x0011
+@IF_OP16@    ; (0x1122 >> 8) | (0xFF00 << 8) = 0x0011 | 0x0000 = 0x0011
+@IF_OP16@    cmp ax, 0x0011
+@IF_OP32@    mov eax, 0x11223344
+@IF_OP32@    mov ebx, 0xFF00FF00
+@IF_OP32@    shrd eax, ebx, 8
+@IF_OP32@    ; Expected: EAX = 0x00112233
+@IF_OP32@    ; (0x11223344 >> 8) | (0xFF00FF00 << 24) = 0x00112233 | 0x00000000 = 0x00112233
+@IF_OP32@    cmp eax, 0x00112233
+    jne near fail
+
+    ; =========================================================================
+    ; Test SHLD with CL count
+    ; =========================================================================
+
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    mov dx, 0xF0F0
+@IF_OP16@    mov cx, 4               ; CL = 4
+@IF_OP16@    shld ax, dx, cl
+@IF_OP16@    ; Expected: AX = 0x234F
+@IF_OP16@    ; (0x1234 << 4) | (0xF0F0 >> 12) = 0x2340 | 0xF = 0x234F
+@IF_OP16@    cmp ax, 0x234F
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    mov edx, 0xF0F0F0F0
+@IF_OP32@    mov ecx, 12             ; CL = 12
+@IF_OP32@    shld eax, edx, cl
+@IF_OP32@    ; Expected: EAX = 0x45678F0F
+@IF_OP32@    ; (0x12345678 << 12) | (0xF0F0F0F0 >> 20) = 0x45678000 | 0xF0F = 0x45678F0F
+@IF_OP32@    cmp eax, 0x45678F0F
+    jne near fail
+
+    ; =========================================================================
+    ; Test SHRD with CL count
+    ; =========================================================================
+
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    mov dx, 0xF0F0
+@IF_OP16@    mov cx, 4
+@IF_OP16@    shrd ax, dx, cl
+@IF_OP16@    ; Expected: AX = 0x0123
+@IF_OP16@    ; (0x1234 >> 4) | (0xF0F0 << 12) = 0x0123 | 0x0000 = 0x0123
+@IF_OP16@    cmp ax, 0x0123
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    mov edx, 0xF0F0F0F0
+@IF_OP32@    mov ecx, 12
+@IF_OP32@    shrd eax, edx, cl
+@IF_OP32@    ; Expected: EAX = 0x0F012345
+@IF_OP32@    ; (0x12345678 >> 12) | (0xF0F0F0F0 << 20) = 0x00012345 | 0x0F000000 = 0x0F012345
+@IF_OP32@    cmp eax, 0x0F012345
+    jne near fail
+
+    ; =========================================================================
+    ; Test edge case: count = 0 (no shift)
+    ; =========================================================================
+
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP16@    mov dx, 0x1234
+@IF_OP16@    shld ax, dx, 0
+@IF_OP16@    cmp ax, 0xDEAD          ; Should be unchanged
+@IF_OP32@    mov eax, 0xDEADBEEF
+@IF_OP32@    mov edx, 0x12345678
+@IF_OP32@    shld eax, edx, 0
+@IF_OP32@    cmp eax, 0xDEADBEEF     ; Should be unchanged
+    jne near fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD          ; Indicate failure
+@IF_OP32@    mov eax, 0xDEAD         ; Indicate failure
+    hlt

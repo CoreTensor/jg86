@@ -1,0 +1,115 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Boundary conditions
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+; Tests stack operations, push/pop preservation, INC/DEC boundary.
+;
+; Expected final state:
+;   16/:     AX = 0xBEEF, SP = 0x1000
+;   16-32/:  EAX = 0xDEADBEEF, ESP = 0x1000
+;   32/:     EAX = 0xDEADBEEF, ESP = 0x1000
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize stack pointer
+@IF16@    mov esp, 0x1000         ; set stack pointer
+
+    ; =========================================
+    ; Test 1: Stack push/pop preserves value
+    ; =========================================
+@IF_OP16@    mov ax, 0xBEEF          ; test value
+@IF_OP16@    push ax
+@IF_OP16@    xor ax, ax              ; clear
+@IF_OP16@    pop ax
+@IF_OP16@    cmp ax, 0xBEEF
+@IF_OP32@    mov eax, 0xDEADBEEF     ; test value
+@IF_OP32@    push eax
+@IF_OP32@    xor eax, eax            ; clear
+@IF_OP32@    pop eax
+@IF_OP32@    cmp eax, 0xDEADBEEF
+    jne fail
+
+    ; =========================================
+    ; Test 2: Multiple push/pop sequence
+    ; =========================================
+@IF_OP16@    mov ax, 0x1111
+@IF_OP16@    mov bx, 0x2222
+@IF_OP16@    mov cx, 0x3333
+@IF_OP16@    push ax
+@IF_OP16@    push bx
+@IF_OP16@    push cx
+@IF_OP16@    xor ax, ax
+@IF_OP16@    xor bx, bx
+@IF_OP16@    xor cx, cx
+@IF_OP16@    pop cx
+@IF_OP16@    pop bx
+@IF_OP16@    pop ax
+@IF_OP16@    cmp cx, 0x3333
+@IF_OP32@    mov eax, 0x11111111
+@IF_OP32@    mov ebx, 0x22222222
+@IF_OP32@    mov ecx, 0x33333333
+@IF_OP32@    push eax
+@IF_OP32@    push ebx
+@IF_OP32@    push ecx
+@IF_OP32@    xor eax, eax
+@IF_OP32@    xor ebx, ebx
+@IF_OP32@    xor ecx, ecx
+@IF_OP32@    pop ecx
+@IF_OP32@    pop ebx
+@IF_OP32@    pop eax
+@IF_OP32@    cmp ecx, 0x33333333
+    jne fail
+@IF_OP16@    cmp bx, 0x2222
+@IF_OP32@    cmp ebx, 0x22222222
+    jne fail
+@IF_OP16@    cmp ax, 0x1111
+@IF_OP32@    cmp eax, 0x11111111
+    jne fail
+
+    ; =========================================
+    ; Test 3: Push immediate
+    ; =========================================
+@IF_OP16@    push word 0x4321
+@IF_OP16@    pop dx
+@IF_OP16@    cmp dx, 0x4321
+@IF_OP32@    push dword 0x87654321
+@IF_OP32@    pop edx
+@IF_OP32@    cmp edx, 0x87654321
+    jne fail
+
+    ; =========================================
+    ; Test 4: Verify stack pointer restored
+    ; =========================================
+@IF16@    cmp esp, 0x1000
+@IF16@    jne fail
+
+    ; =========================================
+    ; Test 5: INC/DEC boundary (wrap around)
+    ; =========================================
+@IF_OP16@    mov ax, 0xFFFF
+@IF_OP16@    inc ax                  ; should wrap to 0
+@IF_OP32@    mov eax, 0xFFFFFFFF
+@IF_OP32@    inc eax                 ; should wrap to 0
+    jnz fail                ; ZF should be set
+
+@IF_OP16@    dec ax                  ; 0 - 1 = 0xFFFF
+@IF_OP16@    cmp ax, 0xFFFF
+@IF_OP32@    dec eax                 ; 0 - 1 = 0xFFFFFFFF
+@IF_OP32@    cmp eax, 0xFFFFFFFF
+    jne fail
+
+    ; All tests passed - restore expected value
+@IF_OP16@    mov ax, 0xBEEF
+@IF_OP32@    mov eax, 0xDEADBEEF
+    jmp done
+
+fail:
+@IF_OP16@    xor ax, ax
+@IF_OP32@    xor eax, eax
+
+done:
+    hlt

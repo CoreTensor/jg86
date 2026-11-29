@@ -1,0 +1,61 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: PUSH/POP operations
+; Tests stack operations
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Initialize ESP to point to top of stack area
+@IF_OP16@    mov sp, 0x1000          ; Stack at 0x1000
+@IF_OP32@    mov esp, 0x1000         ; Stack at 0x1000
+
+    ; Test PUSH r
+@IF_OP16@    mov ax, 0x5678
+@IF_OP16@    push ax                 ; push 16-bit value
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    push eax                ; push 32-bit value
+
+    ; Test POP r -> pop into AX/EAX so we can verify
+@IF_OP16@    pop ax                  ; AX = 0x5678
+@IF_OP32@    pop eax                 ; EAX = 0x12345678
+
+    ; Verify: AX/EAX should equal pushed value
+@IF_OP16@    cmp ax, 0x5678
+@IF_OP32@    cmp eax, 0x12345678
+    jne fail
+
+    ; Test LIFO order with smaller values
+@IF_OP16@    mov ax, 1
+@IF_OP16@    mov bx, 2
+@IF_OP16@    push ax                 ; push 1
+@IF_OP16@    push bx                 ; push 2
+@IF_OP16@    pop ax                  ; AX = 2
+@IF_OP16@    pop bx                  ; BX = 1
+@IF_OP32@    mov eax, 1
+@IF_OP32@    mov ebx, 2
+@IF_OP32@    push eax                ; push 1
+@IF_OP32@    push ebx                ; push 2
+@IF_OP32@    pop eax                 ; EAX = 2
+@IF_OP32@    pop ebx                 ; EBX = 1
+
+    ; Verify LIFO order
+@IF_OP16@    cmp ax, 2
+@IF_OP32@    cmp eax, 2
+    jne fail
+@IF_OP16@    mov ax, bx              ; move bx to ax for comparison
+@IF_OP16@    cmp ax, 1
+@IF_OP32@    mov eax, ebx            ; move ebx to eax for comparison
+@IF_OP32@    cmp eax, 1
+    jne fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

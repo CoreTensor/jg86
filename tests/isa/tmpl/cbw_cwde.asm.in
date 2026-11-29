@@ -1,0 +1,125 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CBW/CWDE/CWD/CDQ sign extension
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; CBW: Sign-extend AL to AX
+; CWDE: Sign-extend AX to EAX
+; CWD: Sign-extend AX to DX:AX
+; CDQ: Sign-extend EAX to EDX:EAX
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: CBW with positive value
+    ; =========================================
+@IF_OP16@    mov ax, 0xFF7F          ; AL = 0x7F (positive)
+@IF_OP16@    cbw                     ; AX = 0x007F
+@IF_OP16@    cmp ax, 0x007F
+@IF_OP32@    mov eax, 0xFFFF007F     ; AL = 0x7F (positive)
+@IF_OP32@    cbw                     ; AX = 0x007F (only affects AX)
+@IF_OP32@    and eax, 0x0000FFFF     ; Mask to see AX
+@IF_OP32@    cmp eax, 0x0000007F
+    jne near fail
+
+    ; =========================================
+    ; Test 2: CBW with negative value
+    ; =========================================
+@IF_OP16@    mov ax, 0x0080          ; AL = 0x80 (negative)
+@IF_OP16@    cbw                     ; AX = 0xFF80
+@IF_OP16@    cmp ax, 0xFF80
+@IF_OP32@    mov eax, 0x00000080     ; AL = 0x80 (negative)
+@IF_OP32@    cbw                     ; AX = 0xFF80
+@IF_OP32@    and eax, 0x0000FFFF
+@IF_OP32@    cmp eax, 0x0000FF80
+    jne near fail
+
+    ; =========================================
+    ; Test 3: CWDE with positive value
+    ; =========================================
+@IF_OP16@    ; In 16-bit mode, CWDE is encoded with operand-size prefix
+@IF_OP16@    mov ax, 0x7FFF          ; AX = positive
+@IF_OP16@    db 0x66                 ; Operand-size prefix
+@IF_OP16@    db 0x98                 ; CWDE
+@IF_OP16@    ; Check low word only in 16-bit mode
+@IF_OP16@    cmp ax, 0x7FFF
+@IF_OP32@    mov eax, 0xFFFF7FFF     ; AX = 0x7FFF (positive)
+@IF_OP32@    cwde                    ; EAX = 0x00007FFF
+@IF_OP32@    cmp eax, 0x00007FFF
+    jne near fail
+
+    ; =========================================
+    ; Test 4: CWDE with negative value
+    ; =========================================
+@IF_OP16@    mov ax, 0x8000          ; AX = negative
+@IF_OP16@    db 0x66                 ; Operand-size prefix
+@IF_OP16@    db 0x98                 ; CWDE
+@IF_OP16@    cmp ax, 0x8000          ; AX should still be 0x8000
+@IF_OP32@    mov eax, 0x00008000     ; AX = 0x8000 (negative)
+@IF_OP32@    cwde                    ; EAX = 0xFFFF8000
+@IF_OP32@    cmp eax, 0xFFFF8000
+    jne near fail
+
+    ; =========================================
+    ; Test 5: CWD with positive value
+    ; =========================================
+@IF_OP16@    mov ax, 0x7FFF          ; AX = positive
+@IF_OP16@    cwd                     ; DX:AX = 0x0000:0x7FFF
+@IF_OP16@    cmp dx, 0x0000
+@IF_OP32@    mov eax, 0x00007FFF     ; AX = positive
+@IF_OP32@    db 0x66                 ; Operand-size prefix for CWD
+@IF_OP32@    db 0x99                 ; CWD
+@IF_OP32@    and edx, 0x0000FFFF
+@IF_OP32@    cmp edx, 0x00000000
+    jne near fail
+
+    ; =========================================
+    ; Test 6: CWD with negative value
+    ; =========================================
+@IF_OP16@    mov ax, 0x8000          ; AX = negative
+@IF_OP16@    cwd                     ; DX:AX = 0xFFFF:0x8000
+@IF_OP16@    cmp dx, 0xFFFF
+@IF_OP32@    mov eax, 0x00008000     ; AX = negative
+@IF_OP32@    db 0x66                 ; Operand-size prefix for CWD
+@IF_OP32@    db 0x99                 ; CWD
+@IF_OP32@    and edx, 0x0000FFFF
+@IF_OP32@    cmp edx, 0x0000FFFF
+    jne near fail
+
+    ; =========================================
+    ; Test 7: CDQ with positive value
+    ; =========================================
+@IF_OP16@    ; CDQ in 16-bit mode requires prefix
+@IF_OP16@    mov ax, 0x7FFF
+@IF_OP16@    mov dx, 0xFFFF          ; Pre-set DX to verify it changes
+@IF_OP16@    db 0x66                 ; Operand-size prefix
+@IF_OP16@    db 0x99                 ; CDQ
+@IF_OP16@    cmp dx, 0x0000          ; DX should be 0
+@IF_OP32@    mov eax, 0x7FFFFFFF     ; Positive
+@IF_OP32@    cdq                     ; EDX:EAX = 0x00000000:0x7FFFFFFF
+@IF_OP32@    cmp edx, 0x00000000
+    jne near fail
+
+    ; =========================================
+    ; Test 8: CDQ with negative value
+    ; =========================================
+@IF_OP16@    mov ax, 0x8000
+@IF_OP16@    mov dx, 0x0000
+@IF_OP16@    db 0x66
+@IF_OP16@    db 0x99                 ; CDQ
+@IF_OP16@    cmp dx, 0xFFFF          ; DX should be sign-extended
+@IF_OP32@    mov eax, 0x80000000     ; Negative
+@IF_OP32@    cdq                     ; EDX:EAX = 0xFFFFFFFF:0x80000000
+@IF_OP32@    cmp edx, 0xFFFFFFFF
+    jne near fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

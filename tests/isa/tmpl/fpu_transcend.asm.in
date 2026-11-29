@@ -1,0 +1,130 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU transcendental instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FSIN: Sine
+; FCOS: Cosine
+; FSINCOS: Sine and cosine simultaneously
+; FPTAN: Partial tangent
+; FPATAN: Partial arctangent
+; F2XM1: 2^x - 1
+; FYL2X: y * log2(x)
+; FYL2XP1: y * log2(x+1)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    finit
+
+    ; Store constants
+    ; pi/2 = 0x3FC90FDB (single) = 1.5707963...
+    ; 0.0 = 0x00000000
+    ; 1.0 = 0x3F800000
+    ; 0.5 = 0x3F000000
+    mov dword [0x1000], 0x00000000  ; 0.0
+    mov dword [0x1004], 0x3F800000  ; 1.0
+    mov dword [0x1008], 0x3F000000  ; 0.5
+    mov dword [0x100C], 0x3FC90FDB  ; pi/2
+
+    ; =========================================
+    ; Test 1: FSIN - sin(0) = 0
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 0.0
+    fsin                    ; ST(0) = sin(0) = 0.0
+    fst dword [0x1100]
+    mov eax, [0x1100]
+    cmp eax, 0x00000000     ; Should be ~0.0
+    jne fail
+
+    ; =========================================
+    ; Test 2: FCOS - cos(0) = 1
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 0.0
+    fcos                    ; ST(0) = cos(0) = 1.0
+    fst dword [0x1104]
+    mov eax, [0x1104]
+    cmp eax, 0x3F800000     ; Should be 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 3: FSINCOS - sin(0)=0, cos(0)=1
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 0.0
+    fsincos                 ; ST(0) = cos(0), ST(1) = sin(0)
+    fst dword [0x1108]      ; Store cos
+    fstp st0                ; Pop cos
+    fst dword [0x110C]      ; Store sin
+    mov eax, [0x1108]
+    cmp eax, 0x3F800000     ; cos(0) = 1.0
+    jne fail
+    mov eax, [0x110C]
+    cmp eax, 0x00000000     ; sin(0) = 0.0
+    jne fail
+
+    ; =========================================
+    ; Test 4: FPTAN - tan(0) = 0
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 0.0
+    fptan                   ; ST(0) = 1.0, ST(1) = tan(0)
+    fstp st0                ; Pop the 1.0
+    fst dword [0x1110]
+    mov eax, [0x1110]
+    cmp eax, 0x00000000     ; tan(0) = 0.0
+    jne fail
+
+    ; =========================================
+    ; Test 5: F2XM1 - 2^0 - 1 = 0
+    ; =========================================
+    fld dword [0x1000]      ; ST(0) = 0.0
+    f2xm1                   ; ST(0) = 2^0 - 1 = 0.0
+    fst dword [0x1114]
+    mov eax, [0x1114]
+    cmp eax, 0x00000000     ; Should be 0.0
+    jne fail
+
+    ; =========================================
+    ; Test 6: F2XM1 - 2^0.5 - 1 = sqrt(2) - 1
+    ; =========================================
+    ; sqrt(2) - 1 ~= 0.4142 = 0x3ED413CD
+    fld dword [0x1008]      ; ST(0) = 0.5
+    f2xm1                   ; ST(0) = 2^0.5 - 1
+    ; Don't verify exact value due to precision
+
+    ; =========================================
+    ; Test 7: FYL2X - 1 * log2(2) = 1
+    ; =========================================
+    ; 2.0 = 0x40000000
+    mov dword [0x1020], 0x40000000  ; 2.0
+    fld dword [0x1004]      ; ST(0) = 1.0 (y)
+    fld dword [0x1020]      ; ST(0) = 2.0 (x), ST(1) = 1.0
+    fyl2x                   ; ST(0) = y * log2(x) = 1 * log2(2) = 1.0
+    fst dword [0x1118]
+    mov eax, [0x1118]
+    cmp eax, 0x3F800000     ; Should be 1.0
+    jne fail
+
+    ; =========================================
+    ; Test 8: FPATAN - atan(0) = 0
+    ; =========================================
+    fld dword [0x1004]      ; ST(0) = 1.0 (x)
+    fld dword [0x1000]      ; ST(0) = 0.0 (y), ST(1) = 1.0
+    fpatan                  ; ST(0) = atan(y/x) = atan(0) = 0
+    fst dword [0x111C]
+    mov eax, [0x111C]
+    cmp eax, 0x00000000     ; Should be 0.0
+    jne fail
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

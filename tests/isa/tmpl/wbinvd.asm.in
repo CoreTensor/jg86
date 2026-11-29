@@ -1,0 +1,22 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: WBINVD - Write Back and Invalidate Cache
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; WBINVD is a NOP on cacheless CPU implementations.
+; Tests that the instruction executes without crashing.
+;
+; Expected final state:
+;   ECX = 0x50415353 ("PASS")
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test WBINVD executes without crashing
+    wbinvd
+
+    ; If we get here, instruction executed without crashing
+    mov ecx, 0x50415353  ; "PASS"
+    hlt

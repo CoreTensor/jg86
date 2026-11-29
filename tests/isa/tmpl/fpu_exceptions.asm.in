@@ -1,0 +1,71 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU exception flags via FNSTSW AX
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Verify that DIV/SQRT/MUL exception flags are written to status word.
+; Uses FNSTSW AX to read status word and check exception bits.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: FDIV 1.0 / 0.0 => ZE flag set
+    ; =========================================
+    finit
+    mov dword [0x1000], 0x3F800000  ; 1.0
+    mov dword [0x1004], 0x00000000  ; 0.0
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fdiv dword [0x1004]     ; 1.0 / 0.0 => +inf, ZE set
+    fnstsw ax
+    test ax, 0x04           ; ZE = bit 2
+    jz fail                 ; ZE must be set
+
+    ; =========================================
+    ; Test 2: FDIV 1.0 / 3.0 => PE flag set
+    ; =========================================
+    finit
+    mov dword [0x1008], 0x40400000  ; 3.0
+    fld dword [0x1000]      ; ST(0) = 1.0
+    fdiv dword [0x1008]     ; 1.0 / 3.0 => inexact, PE set
+    fnstsw ax
+    test ax, 0x20           ; PE = bit 5
+    jz fail                 ; PE must be set
+
+    ; =========================================
+    ; Test 3: FSQRT(4.0) => flags clear (exact)
+    ; =========================================
+    finit
+    mov dword [0x100C], 0x40800000  ; 4.0
+    fld dword [0x100C]      ; ST(0) = 4.0
+    fsqrt                   ; sqrt(4.0) = 2.0, exact
+    fnstsw ax
+    and ax, 0x003F          ; Mask exception bits only
+    cmp ax, 0x0000          ; No exceptions
+    jne fail
+
+    ; =========================================
+    ; Test 4: FMUL large * large => PE flag set
+    ; =========================================
+    finit
+    mov dword [0x1010], 0x40490FDB  ; pi (~3.14159)
+    mov dword [0x1014], 0x40490FDB  ; pi
+    fld dword [0x1010]      ; ST(0) = pi
+    fmul dword [0x1014]     ; pi * pi => inexact, PE set
+    fnstsw ax
+    test ax, 0x20           ; PE = bit 5
+    jz fail                 ; PE must be set
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

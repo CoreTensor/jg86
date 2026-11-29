@@ -1,0 +1,105 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOVZX/MOVSX (zero/sign extension)
+; Tests 0F B6 MOVZX r32, r/m8 and 0F BE MOVSX r32, r/m8
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; 16-bit mode: Uses raw bytes due to NASM 66h prefix limitations
+; 32-bit mode: Uses NASM mnemonics
+;
+; Expected final state:
+;   EAX = 0x0000007F (last MOVZX result: positive byte)
+;   EBX = 0xFFFFFF80 (last MOVSX result: negative byte)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; ===== MOVZX Tests =====
+
+    ; Test 1: MOVZX r32, r8 (low byte, positive value 0x78)
+@IF16@    db 0x66                 ; Operand size prefix (32-bit)
+    mov ecx, 0x12345678
+@IF16@    db 0x66, 0x0F, 0xB6, 0xC1  ; MOVZX EAX, CL -> EAX = 0x00000078
+@IF32@    movzx eax, cl             ; MOVZX EAX, CL -> EAX = 0x00000078
+@IF16@    db 0x66                 ; Operand size prefix
+    mov esi, 0x00000078
+@IF16@    db 0x66                 ; Operand size prefix
+    cmp eax, esi
+    jne fail
+
+    ; Test 2: MOVZX r32, r8 (low byte, high bit set = 0xFF)
+@IF16@    db 0x66
+    mov ecx, 0x123456FF
+@IF16@    db 0x66, 0x0F, 0xB6, 0xC1  ; MOVZX EAX, CL -> EAX = 0x000000FF
+@IF32@    movzx eax, cl             ; MOVZX EAX, CL -> EAX = 0x000000FF
+@IF16@    db 0x66
+    mov esi, 0x000000FF
+@IF16@    db 0x66
+    cmp eax, esi
+    jne fail
+
+    ; Test 3: MOVZX r32, r8 (high byte source CH = 0xAB)
+@IF16@    db 0x66
+    mov ecx, 0x1234AB00             ; CH = 0xAB
+@IF16@    db 0x66, 0x0F, 0xB6, 0xC5  ; MOVZX EAX, CH -> EAX = 0x000000AB
+@IF32@    movzx eax, ch             ; MOVZX EAX, CH -> EAX = 0x000000AB
+@IF16@    db 0x66
+    mov esi, 0x000000AB
+@IF16@    db 0x66
+    cmp eax, esi
+    jne fail
+
+    ; ===== MOVSX Tests =====
+
+    ; Test 4: MOVSX r32, r8 (low byte, positive 0x7F - no sign extend)
+@IF16@    db 0x66
+    mov ecx, 0x1234567F             ; CL = 0x7F
+@IF16@    db 0x66, 0x0F, 0xBE, 0xC1  ; MOVSX EAX, CL -> EAX = 0x0000007F
+@IF32@    movsx eax, cl             ; MOVSX EAX, CL -> EAX = 0x0000007F
+@IF16@    db 0x66
+    mov esi, 0x0000007F
+@IF16@    db 0x66
+    cmp eax, esi
+    jne fail
+
+    ; Test 5: MOVSX r32, r8 (low byte, negative 0x80 = -128)
+@IF16@    db 0x66
+    mov ecx, 0x12345680             ; CL = 0x80
+@IF16@    db 0x66, 0x0F, 0xBE, 0xC1  ; MOVSX EAX, CL -> EAX = 0xFFFFFF80
+@IF32@    movsx eax, cl             ; MOVSX EAX, CL -> EAX = 0xFFFFFF80
+@IF16@    db 0x66
+    mov esi, 0xFFFFFF80
+@IF16@    db 0x66
+    cmp eax, esi
+    jne fail
+
+    ; Test 6: MOVSX r32, r8 (high byte CH = 0xFF = -1)
+@IF16@    db 0x66
+    mov ecx, 0x1234FF00             ; CH = 0xFF
+@IF16@    db 0x66, 0x0F, 0xBE, 0xC5  ; MOVSX EAX, CH -> EAX = 0xFFFFFFFF
+@IF32@    movsx eax, ch             ; MOVSX EAX, CH -> EAX = 0xFFFFFFFF
+@IF16@    db 0x66
+    mov esi, 0xFFFFFFFF
+@IF16@    db 0x66
+    cmp eax, esi
+    jne fail
+
+    ; Test 7: Final values for difftest
+@IF16@    db 0x66
+    mov ecx, 0x0000007F
+@IF16@    db 0x66, 0x0F, 0xB6, 0xC1  ; MOVZX EAX, CL -> EAX = 0x0000007F
+@IF32@    movzx eax, cl             ; MOVZX EAX, CL -> EAX = 0x0000007F
+@IF16@    db 0x66
+    mov ecx, 0x00000080
+@IF16@    db 0x66, 0x0F, 0xBE, 0xD9  ; MOVSX EBX, CL -> EBX = 0xFFFFFF80
+@IF32@    movsx ebx, cl             ; MOVSX EBX, CL -> EBX = 0xFFFFFF80
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF16@    db 0x66
+    mov eax, 0xDEADDEAD             ; Indicate failure
+    hlt

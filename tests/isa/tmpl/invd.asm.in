@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: INVD (Invalidate Internal Caches)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; INVD invalidates internal caches without writeback
+; Opcode: 0F 08
+;
+; Test sequence:
+; 1. Execute INVD (should be NOP on cacheless implementation)
+; 2. Verify CPU still running normally
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Execute INVD - should complete without exception
+    db 0x0F, 0x08                ; INVD
+
+    ; If we get here, instruction executed successfully
+    mov eax, 0xCCCCCCCC
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt

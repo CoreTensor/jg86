@@ -1,0 +1,42 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MOV with memory operands
+; Tests MOV r/m, r and MOV r, r/m with displacement addressing
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Note: This test uses 32-bit operands in both modes.
+; The difference is the addressing mode encoding:
+; - 16-bit mode: [disp16] uses mod=00, rm=110
+; - 32-bit mode: [disp32] uses mod=00, rm=101
+;
+; Expected final state:
+;   EAX = 0xCAFEBABE
+;   EBX = 0xCAFEBABE (loaded from memory)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Load test value into EAX
+    mov eax, 0xCAFEBABE
+
+@IF16@    ; 16-bit mode with 32-bit operands (66h prefix)
+@IF16@    ; MOV [disp16], EAX - mod=00, rm=110 = [disp16]
+@IF16@    db 0x66, 0x89, 0x06     ; 66h prefix + MOV + ModR/M
+@IF16@    dw 0x0100               ; disp16 = 0x0100
+@IF16@
+@IF16@    ; MOV EBX, [disp16]
+@IF16@    db 0x66, 0x8B, 0x1E     ; 66h prefix + MOV + ModR/M
+@IF16@    dw 0x0100               ; disp16 = 0x0100
+
+@IF32@    ; 32-bit mode: native 32-bit operands and addressing
+@IF32@    ; MOV [disp32], EAX - mod=00, rm=101 = [disp32]
+@IF32@    db 0x89, 0x05           ; MOV + ModR/M
+@IF32@    dd 0x00000100           ; disp32 = 0x00000100
+@IF32@
+@IF32@    ; MOV EBX, [disp32]
+@IF32@    db 0x8B, 0x1D           ; MOV + ModR/M
+@IF32@    dd 0x00000100           ; disp32 = 0x00000100
+
+    hlt

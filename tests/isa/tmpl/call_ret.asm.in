@@ -1,0 +1,104 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CALL/RET instructions
+; Tests function call and return operations
+; Template: opsize-variant (generates 16/, 16-32/, 32/)
+;
+; Expected behavior:
+;   CALL rel: SP/ESP -= 2/4, mem[SP/ESP] = return addr, EIP = target
+;   RET: EIP = mem[SP/ESP], SP/ESP += 2/4
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Initialize ESP/SP to point to top of stack area
+@IF_OP16@    mov sp, 0x1000          ; Stack at 0x1000
+@IF_OP32@    mov esp, 0x1000         ; Stack at 0x1000
+
+    ; Test simple CALL/RET
+@IF_OP16@    mov ax, 1               ; AX = 1 (marker)
+@IF_OP32@    mov eax, 1              ; EAX = 1 (marker)
+    call func_add5          ; call function
+    ; After return, AX/EAX should be 6 (1 + 5)
+
+    ; Verify result = 6
+@IF_OP16@    mov bx, 6
+@IF_OP16@    cmp ax, bx              ; ZF=1 if equal
+@IF_OP32@    mov ebx, 6
+@IF_OP32@    cmp eax, ebx            ; ZF=1 if equal
+    jne fail
+
+    ; Test nested CALL/RET
+@IF_OP16@    mov ax, 10              ; AX = 10
+@IF_OP32@    mov eax, 10             ; EAX = 10
+    call func_outer         ; call outer function
+    ; After return from nested calls, AX/EAX should be 10 + 5 + 3 = 18
+
+    ; Verify result = 18
+@IF_OP16@    mov bx, 18
+@IF_OP16@    cmp ax, bx              ; ZF=1 if equal
+@IF_OP32@    mov ebx, 18
+@IF_OP32@    cmp eax, ebx            ; ZF=1 if equal
+    jne fail
+
+    ; Test that SP/ESP is restored after calls
+@IF_OP16@    mov bx, 0x1000
+@IF_OP16@    cmp sp, bx              ; should be equal
+@IF_OP32@    mov ebx, 0x1000
+@IF_OP32@    cmp esp, ebx            ; should be equal
+    jne fail
+
+    ; Test CALL preserves other registers
+@IF_OP16@    mov cx, 0xAAAA
+@IF_OP16@    mov dx, 0xBBBB
+@IF_OP16@    mov ax, 0
+@IF_OP32@    mov ecx, 0xAAAAAAAA
+@IF_OP32@    mov edx, 0xBBBBBBBB
+@IF_OP32@    mov eax, 0
+    call func_add5
+    ; CX/ECX and DX/EDX should be unchanged
+@IF_OP16@    mov bx, 0xAAAA
+@IF_OP16@    cmp cx, bx
+@IF_OP32@    mov ebx, 0xAAAAAAAA
+@IF_OP32@    cmp ecx, ebx
+    jne fail
+@IF_OP16@    mov bx, 0xBBBB
+@IF_OP16@    cmp dx, bx
+@IF_OP32@    mov ebx, 0xBBBBBBBB
+@IF_OP32@    cmp edx, ebx
+    jne fail
+
+    ; All tests passed
+    hlt
+
+; Function: add 5 to AX/EAX
+func_add5:
+@IF_OP16@    mov bx, 5
+@IF_OP16@    add ax, bx
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    add eax, ebx
+    ret
+
+; Function: add 5, then call func_add3
+func_outer:
+@IF_OP16@    mov bx, 5
+@IF_OP16@    add ax, bx              ; AX += 5
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    add eax, ebx            ; EAX += 5
+    call func_add3          ; AX/EAX += 3
+    ret
+
+; Function: add 3 to AX/EAX
+func_add3:
+@IF_OP16@    mov bx, 3
+@IF_OP16@    add ax, bx
+@IF_OP32@    mov ebx, 3
+@IF_OP32@    add eax, ebx
+    ret
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD          ; Indicate failure
+@IF_OP32@    mov eax, 0xDEAD         ; Indicate failure
+    hlt

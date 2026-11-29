@@ -1,0 +1,73 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: NOT and NEG instructions
+; Tests bitwise NOT and two's complement negation
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; Expected behavior:
+;   NOT r/m: result = ~operand, flags unchanged
+;   NEG r/m: result = 0 - operand, flags updated
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test NOT on various values
+@IF_OP16@    mov ax, 0x0000
+@IF_OP16@    not ax                  ; AX = 0xFFFF
+@IF_OP16@    cmp ax, 0xFFFF
+@IF_OP32@    mov eax, 0x00000000
+@IF_OP32@    not eax                 ; EAX = 0xFFFFFFFF
+@IF_OP32@    cmp eax, 0xFFFFFFFF
+    jne near fail
+
+@IF_OP16@    mov ax, 0xFFFF
+@IF_OP16@    not ax                  ; AX = 0x0000
+@IF_OP16@    cmp ax, 0x0000
+@IF_OP32@    mov eax, 0xFFFFFFFF
+@IF_OP32@    not eax                 ; EAX = 0x00000000
+@IF_OP32@    cmp eax, 0x00000000
+    jne near fail
+
+@IF_OP16@    mov ax, 0x1234
+@IF_OP16@    not ax                  ; AX = 0xEDCB
+@IF_OP16@    cmp ax, 0xEDCB
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    not eax                 ; EAX = 0xEDCBA987
+@IF_OP32@    cmp eax, 0xEDCBA987
+    jne near fail
+
+    ; Test NEG on various values
+@IF_OP16@    mov ax, 5
+@IF_OP16@    neg ax                  ; AX = -5 = 0xFFFB
+@IF_OP16@    cmp ax, 0xFFFB
+@IF_OP32@    mov eax, 5
+@IF_OP32@    neg eax                 ; EAX = -5 = 0xFFFFFFFB
+@IF_OP32@    cmp eax, 0xFFFFFFFB
+    jne near fail
+
+@IF_OP16@    mov ax, 0xFFFB          ; = -5
+@IF_OP16@    neg ax                  ; AX = 5
+@IF_OP16@    cmp ax, 5
+@IF_OP32@    mov eax, 0xFFFFFFFB     ; = -5
+@IF_OP32@    neg eax                 ; EAX = 5
+@IF_OP32@    cmp eax, 5
+    jne near fail
+
+    ; NEG 0 -> 0
+@IF_OP16@    mov ax, 0
+@IF_OP16@    neg ax                  ; AX = 0
+@IF_OP16@    cmp ax, 0
+@IF_OP32@    mov eax, 0
+@IF_OP32@    neg eax                 ; EAX = 0
+@IF_OP32@    cmp eax, 0
+    jne near fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD          ; Indicate failure
+@IF_OP32@    mov eax, 0xDEAD         ; Indicate failure
+    hlt

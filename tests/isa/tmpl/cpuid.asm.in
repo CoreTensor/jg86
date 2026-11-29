@@ -1,0 +1,99 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CPUID instruction
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; CPUID: CPU identification
+; Input: EAX = function number
+; Output: EAX, EBX, ECX, EDX
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: CPUID function 0 - Vendor string
+    ; =========================================
+@IF16@    mov eax, 0
+@IF16@    cpuid
+@IF16@    ; EAX = max function supported
+@IF16@    ; EBX:EDX:ECX = vendor string "GenuineIntel" or similar
+@IF16@    ; For G6: might return "G6CPU" or synthetic vendor
+@IF16@    ; Just verify EAX is non-zero (max leaf >= 1)
+@IF16@    cmp eax, 0
+@IF32@    mov eax, 0
+@IF32@    cpuid
+@IF32@    ; Verify max function is at least 1
+@IF32@    cmp eax, 0
+    je fail                 ; Should support at least function 1
+
+    ; =========================================
+    ; Test 2: CPUID function 1 - Processor info
+    ; =========================================
+@IF16@    mov eax, 1
+@IF16@    cpuid
+@IF16@    ; EAX = version info (stepping, model, family)
+@IF16@    ; EBX = brand index, CLFLUSH, max APIC IDs, initial APIC
+@IF16@    ; ECX = feature flags (SSE3, etc.)
+@IF16@    ; EDX = feature flags (FPU, MMX, SSE, etc.)
+@IF16@    ; Verify something reasonable in EAX (family should be non-zero)
+@IF16@    test eax, 0x00000F00   ; Family bits
+@IF32@    mov eax, 1
+@IF32@    cpuid
+@IF32@    ; Verify family bits are set (should be i686 = family 6)
+@IF32@    mov ebx, eax
+@IF32@    shr ebx, 8
+@IF32@    and ebx, 0x0F          ; Extract family
+@IF32@    cmp ebx, 0
+    je fail                 ; Family should be non-zero
+
+    ; =========================================
+    ; Test 3: CPUID preserves non-result registers
+    ; =========================================
+@IF16@    mov esi, 0x12345678
+@IF16@    mov edi, 0x9ABCDEF0
+@IF16@    mov eax, 0
+@IF16@    cpuid
+@IF16@    cmp esi, 0x12345678
+@IF16@    jne fail
+@IF16@    cmp edi, 0x9ABCDEF0
+@IF32@    mov esi, 0x12345678
+@IF32@    mov edi, 0x9ABCDEF0
+@IF32@    mov eax, 0
+@IF32@    cpuid
+@IF32@    cmp esi, 0x12345678
+@IF32@    jne fail
+@IF32@    cmp edi, 0x9ABCDEF0
+    jne fail
+
+    ; =========================================
+    ; Test 4: CPUID function 0x80000000 - Extended support
+    ; =========================================
+    ; This may or may not be supported
+@IF16@    mov eax, 0x80000000
+@IF16@    cpuid
+@IF16@    ; If supported, EAX >= 0x80000000
+@IF16@    ; If not supported, EAX will be 0 or unchanged
+@IF16@    ; Just check it doesn't crash
+@IF32@    mov eax, 0x80000000
+@IF32@    cpuid
+    ; No verification needed - just ensure no crash
+
+    ; =========================================
+    ; Test 5: CPUID with unsupported leaf
+    ; =========================================
+    ; Query beyond max supported - should return 0 or max leaf info
+@IF16@    mov eax, 0x7FFFFFFF    ; Very high leaf
+@IF16@    cpuid
+@IF32@    mov eax, 0x7FFFFFFF    ; Very high leaf
+@IF32@    cpuid
+    ; No crash = pass
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

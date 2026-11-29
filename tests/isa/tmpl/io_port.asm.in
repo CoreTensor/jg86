@@ -1,0 +1,100 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: IN/OUT port I/O instructions
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; IN: Read from I/O port
+; OUT: Write to I/O port
+;
+; Note: This test requires I/O port emulation or real hardware
+; Port 0x80 is traditionally used for POST codes
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: OUT imm8 - Write byte to port
+    ; =========================================
+@IF_OP16@    mov al, 0x12
+@IF_OP16@    out 0x80, al            ; Write to POST port
+@IF_OP32@    mov al, 0x12
+@IF_OP32@    out 0x80, al            ; Write to POST port
+
+    ; =========================================
+    ; Test 2: OUT DX - Write byte using DX port
+    ; =========================================
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    mov al, 0x34
+@IF_OP16@    out dx, al
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    mov al, 0x34
+@IF_OP32@    out dx, al
+
+    ; =========================================
+    ; Test 3: OUT word/dword
+    ; =========================================
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    mov ax, 0x5678
+@IF_OP16@    out dx, ax              ; Write word
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    out dx, eax             ; Write dword
+
+    ; =========================================
+    ; Test 4: IN imm8 - Read byte from port
+    ; =========================================
+@IF_OP16@    in al, 0x80             ; Read from POST port
+@IF_OP32@    in al, 0x80             ; Read from POST port
+    ; Can't verify value without knowing port behavior
+
+    ; =========================================
+    ; Test 5: IN DX - Read byte using DX port
+    ; =========================================
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    in al, dx
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    in al, dx
+
+    ; =========================================
+    ; Test 6: IN word/dword
+    ; =========================================
+@IF_OP16@    mov dx, 0x80
+@IF_OP16@    in ax, dx               ; Read word
+@IF_OP32@    mov dx, 0x80
+@IF_OP32@    in eax, dx              ; Read dword
+
+    ; =========================================
+    ; Test 7: OUT/IN round-trip (if port echoes)
+    ; Note: Only works if port supports read-back
+    ; =========================================
+    ; Skip verification since port behavior varies
+
+    ; =========================================
+    ; Test 8: Different ports
+    ; =========================================
+@IF_OP16@    mov dx, 0x3F8           ; COM1 data port
+@IF_OP16@    mov al, 0x00
+@IF_OP16@    ; out dx, al            ; Commented - may affect serial port
+@IF_OP32@    mov dx, 0x3F8           ; COM1 data port
+@IF_OP32@    mov al, 0x00
+@IF_OP32@    ; out dx, al            ; Commented - may affect serial port
+
+    ; =========================================
+    ; Test 9: Port 0x61 (System control port B)
+    ; =========================================
+@IF_OP16@    in al, 0x61             ; Read system control
+@IF_OP16@    mov bl, al              ; Save it
+@IF_OP16@    out 0x61, al            ; Write back same value
+@IF_OP32@    in al, 0x61
+@IF_OP32@    mov bl, al
+@IF_OP32@    out 0x61, al
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

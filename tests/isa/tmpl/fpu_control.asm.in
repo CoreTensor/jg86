@@ -1,0 +1,199 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU control instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; FINIT/FNINIT: Initialize FPU
+; FLDCW: Load control word
+; FNSTCW/FSTCW: Store control word
+; FNSTSW/FSTSW: Store status word
+; FNCLEX/FCLEX: Clear exceptions
+; FLDENV/FNSTENV: Load/store FPU environment
+; FRSTOR/FNSAVE: Restore/save full FPU state
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: FINIT - Initialize FPU
+    ; =========================================
+    finit
+
+    ; =========================================
+    ; Test 2: FNSTCW - Store control word
+    ; =========================================
+    fnstcw word [0x1000]    ; Store CW
+    mov ax, [0x1000]
+    ; Default CW after FINIT: 0x037F
+    ; (all exceptions masked, round to nearest, 64-bit precision)
+    cmp ax, 0x037F
+    jne fail
+
+    ; =========================================
+    ; Test 3: FLDCW - Load control word
+    ; =========================================
+    mov word [0x1002], 0x027F  ; Change precision to 53-bit
+    fldcw word [0x1002]
+    fnstcw word [0x1004]
+    mov ax, [0x1004]
+    cmp ax, 0x027F
+    jne fail
+
+    ; =========================================
+    ; Test 4: FNSTSW - Store status word
+    ; =========================================
+    finit                   ; Reset
+    fnstsw word [0x1010]    ; Store SW
+    mov ax, [0x1010]
+    ; After FINIT, status should be 0x0000
+    cmp ax, 0x0000
+    jne fail
+
+    ; =========================================
+    ; Test 5: FNSTSW AX - Store status to AX
+    ; =========================================
+    finit
+    mov ax, 0xFFFF          ; Pre-fill
+    fnstsw ax               ; Store to AX
+    cmp ax, 0x0000          ; Should be 0 after FINIT
+    jne fail
+
+    ; =========================================
+    ; Test 6: FNCLEX - Clear exceptions
+    ; =========================================
+    finit
+    ; Cause an exception (divide by zero)
+    mov dword [0x1020], 0x3F800000  ; 1.0
+    mov dword [0x1024], 0x00000000  ; 0.0
+    fld dword [0x1020]      ; 1.0
+    fdiv dword [0x1024]     ; 1.0 / 0.0 = inf (sets ZE flag)
+    fnstsw ax
+    test ax, 0x04           ; Check ZE (bit 2)
+    ; Note: ZE might be masked, so result is inf not exception
+    ; Clear any exceptions
+    fnclex
+    fnstsw ax
+    and ax, 0x003F          ; Mask exception bits
+    cmp ax, 0x0000          ; Should be clear
+    jne fail
+
+    ; =========================================
+    ; Test 7: Stack operations affect TOP
+    ; =========================================
+    finit
+    fnstsw ax
+    shr ax, 11
+    and ax, 7               ; TOP = bits 13:11
+    cmp ax, 0               ; TOP should be 0 after FINIT
+    jne fail
+
+    fld1                    ; Push 1.0, TOP becomes 7
+    fnstsw ax
+    shr ax, 11
+    and ax, 7
+    cmp ax, 7               ; TOP should wrap to 7
+    jne fail
+
+    ; =========================================
+    ; Test 8: FNSTENV - Store environment
+    ; =========================================
+    finit
+    fld1                    ; Push 1.0, TOP becomes 7
+    fnstenv [0x1100]        ; Store environment
+@IF16@    ; 16-bit mode: 14-byte format (packed words at 2-byte offsets)
+@IF16@    ; dword at +0 = SW:CW → lower 16 = CW
+@IF16@    mov ax, [0x1100]
+@IF16@    cmp ax, 0x037F
+@IF16@    jne fail
+@IF16@    ; SW at +2 (TOP=7 → bits 13:11 = 0x3800)
+@IF16@    mov ax, [0x1102]
+@IF16@    and ax, 0x3800
+@IF16@    cmp ax, 0x3800
+@IF16@    jne fail
+@IF16@    ; TW at +4 (reg 7 valid=00, rest empty=11 → 0x3FFF)
+@IF16@    mov ax, [0x1104]
+@IF16@    cmp ax, 0x3FFF
+@IF16@    jne fail
+@IF16@    ; Verify FNSTENV masked all exceptions: CW bits 5:0 = 0x3F
+@IF16@    fnstcw word [0x1200]
+@IF16@    mov ax, [0x1200]
+@IF16@    and ax, 0x003F
+@IF16@    cmp ax, 0x003F
+@IF16@    jne fail
+@IF32@    ; 32-bit mode: 28-byte format (dwords at 4-byte offsets)
+@IF32@    ; CW at +0
+@IF32@    mov ax, [0x1100]
+@IF32@    cmp ax, 0x037F
+@IF32@    jne fail
+@IF32@    ; SW at +4 (TOP=7 → bits 13:11 = 0x3800)
+@IF32@    mov ax, [0x1104]
+@IF32@    and ax, 0x3800
+@IF32@    cmp ax, 0x3800
+@IF32@    jne fail
+@IF32@    ; TW at +8 (reg 7 valid=00, rest empty=11 → 0x3FFF)
+@IF32@    mov ax, [0x1108]
+@IF32@    cmp ax, 0x3FFF
+@IF32@    jne fail
+@IF32@    ; Verify FNSTENV masked all exceptions: CW bits 5:0 = 0x3F
+@IF32@    fnstcw word [0x1200]
+@IF32@    mov ax, [0x1200]
+@IF32@    and ax, 0x003F
+@IF32@    cmp ax, 0x003F
+@IF32@    jne fail
+
+    ; =========================================
+    ; Test 9: FLDENV - Load environment
+    ; =========================================
+    finit
+@IF16@    ; 16-bit mode: 14-byte format (packed words)
+@IF16@    ; dword at +0 = SW:CW, dword at +4 = FIP:TW, rest zeros
+@IF16@    mov dword [0x1100], 0x3800027F  ; SW=0x3800(TOP=7) : CW=0x027F
+@IF16@    mov dword [0x1104], 0x00003FFF  ; FIP=0 : TW=0x3FFF
+@IF16@    mov dword [0x1108], 0x00000000  ; FDP:FCS
+@IF16@    mov word  [0x110C], 0x0000      ; FDS
+@IF16@    fldenv [0x1100]
+@IF16@    ; Verify CW
+@IF16@    fnstcw word [0x1200]
+@IF16@    mov ax, [0x1200]
+@IF16@    cmp ax, 0x027F
+@IF16@    jne fail
+@IF16@    ; Verify TOP=7 via fnstsw
+@IF16@    fnstsw ax
+@IF16@    shr ax, 11
+@IF16@    and ax, 7
+@IF16@    cmp ax, 7
+@IF16@    jne fail
+@IF32@    ; 32-bit mode: 28-byte format (one value per dword)
+@IF32@    mov dword [0x1100], 0x027F      ; CW: 53-bit precision
+@IF32@    mov dword [0x1104], 0x3800      ; SW: TOP=7
+@IF32@    mov dword [0x1108], 0x3FFF      ; TW: reg 7 valid, rest empty
+@IF32@    mov dword [0x110C], 0x0000      ; FIP (zeros)
+@IF32@    mov dword [0x1110], 0x0000      ; FCS|opcode (zeros)
+@IF32@    mov dword [0x1114], 0x0000      ; FDP (zeros)
+@IF32@    mov dword [0x1118], 0x0000      ; FDS (zeros)
+@IF32@    fldenv [0x1100]
+@IF32@    ; Verify CW
+@IF32@    fnstcw word [0x1200]
+@IF32@    mov ax, [0x1200]
+@IF32@    cmp ax, 0x027F
+@IF32@    jne fail
+@IF32@    ; Verify TOP=7 via fnstsw
+@IF32@    fnstsw ax
+@IF32@    shr ax, 11
+@IF32@    and ax, 7
+@IF32@    cmp ax, 7
+@IF32@    jne fail
+
+    ; Clean up
+    finit
+
+    ; All tests passed
+    hlt
+
+fail:
+    finit
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

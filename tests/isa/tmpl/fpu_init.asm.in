@@ -1,0 +1,28 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: FPU FNINIT and FWAIT
+; Tests basic FPU control instructions
+; Template: generates both 16-bit and 32-bit variants
+;
+; Expected final state:
+;   - FPU initialized (tested implicitly)
+;   - EAX = 0xDEADBEEF (verification value)
+;
+; Note: This test verifies FNINIT and FWAIT execute without #NM
+; when CR0.EM=0 and CR0.TS=0 (the default state).
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; First, verify we can execute FNINIT without exception
+    db 0xDB, 0xE3       ; FNINIT (no-wait form)
+
+    ; FWAIT should also work
+    db 0x9B             ; FWAIT
+
+    ; Set verification value in EAX
+    mov eax, 0xDEADBEEF
+
+    hlt

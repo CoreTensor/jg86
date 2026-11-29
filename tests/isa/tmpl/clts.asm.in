@@ -1,0 +1,53 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CLTS (Clear Task-Switched flag)
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; CLTS clears CR0.TS (bit 3) - the Task-Switched flag
+; Opcode: 0F 06
+;
+; Test sequence:
+; 1. Read CR0, set TS bit, write back
+; 2. Execute CLTS
+; 3. Read CR0, verify TS is clear
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Step 1: Read CR0
+    db 0x0F, 0x20, 0xC0          ; MOV EAX, CR0
+
+    ; Step 2: Set TS bit (bit 3)
+    or eax, 0x08                 ; Set CR0.TS
+    mov ebx, eax                 ; Save expected value with TS set
+    db 0x0F, 0x22, 0xC0          ; MOV CR0, EAX
+
+    ; Step 3: Verify TS is set
+    db 0x0F, 0x20, 0xC0          ; MOV EAX, CR0
+    test eax, 0x08
+    jz fail                      ; TS should be set
+
+    ; Step 4: Execute CLTS
+    db 0x0F, 0x06                ; CLTS
+
+    ; Step 5: Read CR0 into ECX
+    db 0x0F, 0x20, 0xC1          ; MOV ECX, CR0
+
+    ; Step 6: Verify TS is clear
+    test ecx, 0x08
+    jnz fail                     ; TS should be clear after CLTS
+
+    ; Step 7: Verify other bits unchanged
+    and ebx, 0xFFFFFFF7          ; Clear TS from expected
+    cmp ecx, ebx
+    jne fail                     ; Other bits should be same
+
+    ; Pass - set EAX to known value
+    mov eax, 0xCCCCCCCC
+    hlt
+
+fail:
+    mov eax, 0xDEAD
+    hlt

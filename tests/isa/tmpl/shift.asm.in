@@ -1,0 +1,93 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: SHL/SHR/SAR instructions
+; Tests logical and arithmetic shifts
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test SHL (shift left)
+@IF_OP16@    mov ax, 1
+@IF_OP16@    shl ax, 1               ; AX = 2
+@IF_OP16@    cmp ax, 2
+@IF_OP32@    mov eax, 1
+@IF_OP32@    shl eax, 1              ; EAX = 2
+@IF_OP32@    cmp eax, 2
+    jne near fail
+
+@IF_OP16@    mov ax, 1
+@IF_OP16@    shl ax, 4               ; AX = 16
+@IF_OP16@    cmp ax, 16
+@IF_OP32@    mov eax, 1
+@IF_OP32@    shl eax, 4              ; EAX = 16
+@IF_OP32@    cmp eax, 16
+    jne near fail
+
+@IF_OP16@    mov ax, 0xFF
+@IF_OP16@    shl ax, 8               ; AX = 0xFF00
+@IF_OP16@    cmp ax, 0xFF00
+@IF_OP32@    mov eax, 0xFF
+@IF_OP32@    shl eax, 8              ; EAX = 0xFF00
+@IF_OP32@    cmp eax, 0xFF00
+    jne near fail
+
+    ; Test SHR (shift right logical)
+@IF_OP16@    mov ax, 16
+@IF_OP16@    shr ax, 1               ; AX = 8
+@IF_OP16@    cmp ax, 8
+@IF_OP32@    mov eax, 16
+@IF_OP32@    shr eax, 1              ; EAX = 8
+@IF_OP32@    cmp eax, 8
+    jne near fail
+
+@IF_OP16@    mov ax, 256
+@IF_OP16@    shr ax, 4               ; AX = 16
+@IF_OP16@    cmp ax, 16
+@IF_OP32@    mov eax, 256
+@IF_OP32@    shr eax, 4              ; EAX = 16
+@IF_OP32@    cmp eax, 16
+    jne near fail
+
+@IF_OP16@    mov ax, 0x8000          ; MSB set
+@IF_OP16@    shr ax, 1               ; AX = 0x4000 (logical, zero-fill)
+@IF_OP16@    cmp ax, 0x4000
+@IF_OP32@    mov eax, 0x80000000     ; MSB set
+@IF_OP32@    shr eax, 1              ; EAX = 0x40000000 (logical, zero-fill)
+@IF_OP32@    cmp eax, 0x40000000
+    jne near fail
+
+    ; Test SAR (shift right arithmetic)
+@IF_OP16@    mov ax, 0x8000          ; negative number
+@IF_OP16@    sar ax, 1               ; AX = 0xC000 (sign-extended)
+@IF_OP16@    cmp ax, 0xC000
+@IF_OP32@    mov eax, 0x80000000     ; negative number
+@IF_OP32@    sar eax, 1              ; EAX = 0xC0000000 (sign-extended)
+@IF_OP32@    cmp eax, 0xC0000000
+    jne near fail
+
+@IF_OP16@    mov ax, 0xFFFC          ; = -4
+@IF_OP16@    sar ax, 1               ; AX = 0xFFFE (= -2)
+@IF_OP16@    cmp ax, 0xFFFE
+@IF_OP32@    mov eax, 0xFFFFFFFC     ; = -4
+@IF_OP32@    sar eax, 1              ; EAX = 0xFFFFFFFE (= -2)
+@IF_OP32@    cmp eax, 0xFFFFFFFE
+    jne near fail
+
+@IF_OP16@    mov ax, 64              ; positive
+@IF_OP16@    sar ax, 2               ; AX = 16
+@IF_OP16@    cmp ax, 16
+@IF_OP32@    mov eax, 64             ; positive
+@IF_OP32@    sar eax, 2              ; EAX = 16
+@IF_OP32@    cmp eax, 16
+    jne near fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD          ; Indicate failure
+@IF_OP32@    mov eax, 0xDEAD         ; Indicate failure
+    hlt

@@ -1,0 +1,32 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Logical operations (AND, OR, XOR, TEST)
+; Tests bitwise operations and flags
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; Expected behavior:
+;   AND: clears bits not in mask
+;   OR: sets bits from mask
+;   XOR: toggles bits
+;   TEST: AND without writeback, just sets flags
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0xFF00          ; AX = 0xFF00
+@IF_OP16@    and ax, 0xF0F0          ; AX = 0xF000
+@IF_OP16@    or ax, 0x0F0F           ; AX = 0xFF0F
+@IF_OP16@    xor ax, 0xFFFF          ; AX = 0x00F0
+@IF_OP16@    test ax, ax             ; ZF=0 (not zero)
+@IF_OP16@    xor ax, ax              ; AX = 0, ZF=1
+@IF_OP16@    test ax, ax             ; ZF=1 (is zero)
+@IF_OP32@    mov eax, 0xFF00FF00     ; EAX = 0xFF00FF00
+@IF_OP32@    and eax, 0xF0F0F0F0     ; EAX = 0xF000F000
+@IF_OP32@    or eax, 0x0F0F0F0F      ; EAX = 0xFF0FFF0F
+@IF_OP32@    xor eax, 0xFFFFFFFF     ; EAX = 0x00F000F0
+@IF_OP32@    test eax, eax           ; ZF=0 (not zero)
+@IF_OP32@    xor eax, eax            ; EAX = 0, ZF=1
+@IF_OP32@    test eax, eax           ; ZF=1 (is zero)
+    hlt

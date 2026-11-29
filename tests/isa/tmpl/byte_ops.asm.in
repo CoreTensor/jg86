@@ -1,0 +1,47 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: 8-bit (byte) operations
+; Tests MOV r8, imm8 and MOV r8, r/m8
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; 8-bit operations are the same regardless of default operand size.
+;
+; Expected final state:
+;   AL = 0x42
+;   BL = 0x42
+;   CL = 0x12
+;   DL = 0x34 (really 0x12 after copy chain)
+;   AH = 0xAB
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; Test MOV r8, imm8 (0xB0-0xB7)
+    mov al, 0x12            ; B0 12
+    mov cl, 0x34            ; B1 34
+    mov dl, 0x56            ; B2 56
+    mov bl, 0x78            ; B3 78
+    mov ah, 0xAB            ; B4 AB
+    mov ch, 0xCD            ; B5 CD
+    mov dh, 0xEF            ; B6 EF
+    mov bh, 0x11            ; B7 11
+
+    ; Test MOV r8, r8 (register to register via 0x8A)
+    ; MOV CL, AL should copy AL to CL
+    mov cl, al              ; 8A C8 (mod=11, reg=CL, rm=AL)
+
+    ; Test MOV r8, r8 (another direction via 0x88)
+    ; MOV DL, CL should copy CL to DL
+    mov dl, cl              ; 88 CA (mod=11, reg=CL, rm=DL)
+
+    ; Now AL=0x12, CL=0x12, DL=0x12
+
+    ; Test a sequence
+    mov al, 0x30            ; B0 30
+    mov bl, 0x12            ; B3 12
+    mov al, 0x42            ; B0 42 (final AL = 0x42)
+    mov bl, al              ; 8A D8 (final BL = 0x42)
+
+    hlt

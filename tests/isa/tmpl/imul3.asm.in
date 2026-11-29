@@ -1,0 +1,127 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: 3-operand IMUL (0x69, 0x6B)
+; Tests IMUL r, r/m, imm variants
+; Template: generates 16-bit (16/), 16-bit with 32-bit ops (16-32/), and 32-bit (32/)
+;
+; IMUL r16, r/m16, imm16 (0x69): r = r/m * imm16
+; IMUL r16, r/m16, imm8  (0x6B): r = r/m * sign_extend(imm8)
+; IMUL r32, r/m32, imm32 (0x69): r = r/m * imm32
+; IMUL r32, r/m32, imm8  (0x6B): r = r/m * sign_extend(imm8)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================================================
+    ; Test IMUL r, r, imm (register source)
+    ; =========================================================================
+
+    ; Simple multiply: 5 * 3 = 15
+@IF_OP16@    mov bx, 5
+@IF_OP16@    imul ax, bx, 3
+@IF_OP16@    cmp ax, 15
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    imul eax, ebx, 3
+@IF_OP32@    cmp eax, 15
+    jne near fail
+
+    ; Larger multiply: 100 * 50 = 5000
+@IF_OP16@    mov cx, 100
+@IF_OP16@    imul dx, cx, 50
+@IF_OP16@    cmp dx, 5000
+@IF_OP32@    mov ecx, 100
+@IF_OP32@    imul edx, ecx, 50
+@IF_OP32@    cmp edx, 5000
+    jne near fail
+
+    ; =========================================================================
+    ; Test IMUL r, r, imm8 (sign-extended)
+    ; =========================================================================
+
+    ; Positive imm8: 10 * 7 = 70
+@IF_OP16@    mov bx, 10
+@IF_OP16@    imul ax, bx, 7
+@IF_OP16@    cmp ax, 70
+@IF_OP32@    mov ebx, 10
+@IF_OP32@    imul eax, ebx, 7
+@IF_OP32@    cmp eax, 70
+    jne near fail
+
+    ; Negative imm8: 10 * (-5) = -50
+@IF_OP16@    mov bx, 10
+@IF_OP16@    imul ax, bx, -5
+@IF_OP16@    cmp ax, -50             ; -50 = 0xFFCE
+@IF_OP32@    mov ebx, 10
+@IF_OP32@    imul eax, ebx, -5
+@IF_OP32@    cmp eax, -50            ; -50 = 0xFFFFFFCE
+    jne near fail
+
+    ; =========================================================================
+    ; Test negative source operand
+    ; =========================================================================
+
+    ; Negative source: (-10) * 6 = -60
+@IF_OP16@    mov bx, -10             ; -10 = 0xFFF6
+@IF_OP16@    imul ax, bx, 6
+@IF_OP16@    cmp ax, -60             ; -60 = 0xFFC4
+@IF_OP32@    mov ebx, -10            ; -10 = 0xFFFFFFF6
+@IF_OP32@    imul eax, ebx, 6
+@IF_OP32@    cmp eax, -60            ; -60 = 0xFFFFFFC4
+    jne near fail
+
+    ; Both negative: (-7) * (-8) = 56
+@IF_OP16@    mov bx, -7
+@IF_OP16@    imul ax, bx, -8
+@IF_OP16@    cmp ax, 56
+@IF_OP32@    mov ebx, -7
+@IF_OP32@    imul eax, ebx, -8
+@IF_OP32@    cmp eax, 56
+    jne near fail
+
+    ; =========================================================================
+    ; Test multiply by zero and one
+    ; =========================================================================
+
+    ; Multiply by zero: 12345 * 0 = 0
+@IF_OP16@    mov bx, 12345
+@IF_OP16@    imul ax, bx, 0
+@IF_OP16@    cmp ax, 0
+@IF_OP32@    mov ebx, 12345
+@IF_OP32@    imul eax, ebx, 0
+@IF_OP32@    cmp eax, 0
+    jne near fail
+
+    ; Multiply by one: 12345 * 1 = 12345
+@IF_OP16@    mov bx, 12345
+@IF_OP16@    imul ax, bx, 1
+@IF_OP16@    cmp ax, 12345
+@IF_OP32@    mov ebx, 12345
+@IF_OP32@    imul eax, ebx, 1
+@IF_OP32@    cmp eax, 12345
+    jne near fail
+
+    ; =========================================================================
+    ; Test larger values (32-bit specific)
+    ; =========================================================================
+
+@IF_OP32@    ; 256 * 256 = 65536
+@IF_OP32@    mov ecx, 256
+@IF_OP32@    imul eax, ecx, 256
+@IF_OP32@    cmp eax, 65536
+@IF_OP32@    jne near fail
+
+@IF_OP32@    ; 1000 * 1000 = 1000000
+@IF_OP32@    mov ebx, 1000
+@IF_OP32@    imul edx, ebx, 1000
+@IF_OP32@    cmp edx, 1000000
+@IF_OP32@    jne near fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD          ; Indicate failure
+@IF_OP32@    mov eax, 0xDEAD         ; Indicate failure
+    hlt

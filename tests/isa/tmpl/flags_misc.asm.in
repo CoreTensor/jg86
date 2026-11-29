@@ -1,0 +1,114 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CLC/CMC/STC/SALC flag operations
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; CLC: Clear Carry Flag
+; STC: Set Carry Flag
+; CMC: Complement Carry Flag
+; SALC: Set AL from Carry (undocumented but widely supported)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: STC - Set Carry Flag
+    ; =========================================
+    clc                     ; First clear
+    stc                     ; Set carry
+    jnc fail                ; Jump if CF=0 (should not jump)
+
+    ; =========================================
+    ; Test 2: CLC - Clear Carry Flag
+    ; =========================================
+    stc                     ; First set
+    clc                     ; Clear carry
+    jc fail                 ; Jump if CF=1 (should not jump)
+
+    ; =========================================
+    ; Test 3: CMC - Complement (toggle) Carry Flag
+    ; =========================================
+    clc                     ; Start with CF=0
+    cmc                     ; Toggle to CF=1
+    jnc fail                ; Should be set now
+
+    cmc                     ; Toggle back to CF=0
+    jc fail                 ; Should be clear now
+
+    ; =========================================
+    ; Test 4: CMC toggle sequence
+    ; =========================================
+    stc                     ; CF=1
+    cmc                     ; CF=0
+    cmc                     ; CF=1
+    cmc                     ; CF=0
+    jc fail                 ; Should be clear
+
+    ; =========================================
+    ; Test 5: SALC - Set AL from Carry (CF=0)
+    ; =========================================
+    clc                     ; CF=0
+@IF16@    mov al, 0xFF            ; Pre-set to verify change
+@IF32@    mov al, 0xFF
+    db 0xD6                 ; SALC opcode (undocumented)
+@IF16@    cmp al, 0x00            ; AL should be 0 when CF=0
+@IF32@    cmp al, 0x00
+    jne fail
+
+    ; =========================================
+    ; Test 6: SALC - Set AL from Carry (CF=1)
+    ; =========================================
+    stc                     ; CF=1
+@IF16@    mov al, 0x00            ; Pre-set to verify change
+@IF32@    mov al, 0x00
+    db 0xD6                 ; SALC opcode
+@IF16@    cmp al, 0xFF            ; AL should be 0xFF when CF=1
+@IF32@    cmp al, 0xFF
+    jne fail
+
+    ; =========================================
+    ; Test 7: Flag operations don't affect other flags
+    ; =========================================
+    ; Set ZF by comparing equal values
+@IF16@    xor ax, ax              ; Sets ZF=1
+@IF32@    xor eax, eax            ; Sets ZF=1
+
+    ; Do flag operations
+    stc
+    clc
+    cmc
+
+    ; ZF should still be set
+    jnz fail
+
+    ; =========================================
+    ; Test 8: ADC/SBB use of carry
+    ; =========================================
+    ; Verify that STC/CLC affect ADC properly
+    clc
+@IF16@    mov ax, 5
+@IF16@    adc ax, 10              ; AX = 5 + 10 + 0 = 15
+@IF16@    cmp ax, 15
+@IF32@    mov eax, 5
+@IF32@    adc eax, 10             ; EAX = 5 + 10 + 0 = 15
+@IF32@    cmp eax, 15
+    jne fail
+
+    stc
+@IF16@    mov ax, 5
+@IF16@    adc ax, 10              ; AX = 5 + 10 + 1 = 16
+@IF16@    cmp ax, 16
+@IF32@    mov eax, 5
+@IF32@    adc eax, 10             ; EAX = 5 + 10 + 1 = 16
+@IF32@    cmp eax, 16
+    jne fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

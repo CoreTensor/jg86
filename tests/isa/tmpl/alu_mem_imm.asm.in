@@ -1,0 +1,210 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: ALU [mem], imm operations (Group 1 and Group 3)
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; Tests Group 1: ADD/SUB/AND/OR/XOR/CMP [mem], imm8/imm16/imm32
+; Tests Group 3: TEST [mem], imm
+;
+; Expected final state: EAX/AX = test pass count (should be 14)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0               ; Test counter
+@IF_OP32@    mov eax, 0              ; Test counter
+    mov esi, 0x1000         ; Memory location for tests
+
+    ; =========================================
+    ; Test 1: ADD [mem], imm8 (sign-extended)
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    add word [esi], 10      ; [esi] = 100 + 10 = 110
+@IF_OP16@    cmp word [esi], 110
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    add dword [esi], 10     ; [esi] = 100 + 10 = 110
+@IF_OP32@    cmp dword [esi], 110
+    jne test1_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test1_fail:
+
+    ; =========================================
+    ; Test 2: ADD [mem], imm (full width)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0x1000
+@IF_OP16@    add word [esi], 0x2345  ; [esi] = 0x1000 + 0x2345 = 0x3345
+@IF_OP16@    cmp word [esi], 0x3345
+@IF_OP32@    mov dword [esi], 0x10000000
+@IF_OP32@    add dword [esi], 0x23456789 ; [esi] = 0x33456789
+@IF_OP32@    cmp dword [esi], 0x33456789
+    jne test2_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test2_fail:
+
+    ; =========================================
+    ; Test 3: SUB [mem], imm8
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    sub word [esi], 30      ; [esi] = 100 - 30 = 70
+@IF_OP16@    cmp word [esi], 70
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    sub dword [esi], 30     ; [esi] = 100 - 30 = 70
+@IF_OP32@    cmp dword [esi], 70
+    jne test3_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test3_fail:
+
+    ; =========================================
+    ; Test 4: SUB [mem], imm (full width)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0x5000
+@IF_OP16@    sub word [esi], 0x1234  ; [esi] = 0x5000 - 0x1234 = 0x3DCC
+@IF_OP16@    cmp word [esi], 0x3DCC
+@IF_OP32@    mov dword [esi], 0x50000000
+@IF_OP32@    sub dword [esi], 0x12345678 ; [esi] = 0x3DCBA988
+@IF_OP32@    cmp dword [esi], 0x3DCBA988
+    jne test4_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test4_fail:
+
+    ; =========================================
+    ; Test 5: AND [mem], imm8
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFFFF
+@IF_OP16@    and word [esi], 0x0F    ; [esi] = 0xFFFF & 0x000F = 0x000F
+@IF_OP16@    cmp word [esi], 0x000F
+@IF_OP32@    mov dword [esi], 0xFFFFFFFF
+@IF_OP32@    and dword [esi], 0x0F   ; [esi] = 0xFFFFFFFF & 0x0000000F = 0x0000000F
+@IF_OP32@    cmp dword [esi], 0x0000000F
+    jne test5_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test5_fail:
+
+    ; =========================================
+    ; Test 6: AND [mem], imm (full width)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFF00
+@IF_OP16@    and word [esi], 0xF0F0  ; [esi] = 0xFF00 & 0xF0F0 = 0xF000
+@IF_OP16@    cmp word [esi], 0xF000
+@IF_OP32@    mov dword [esi], 0xFF00FF00
+@IF_OP32@    and dword [esi], 0xF0F0F0F0 ; [esi] = 0xF000F000
+@IF_OP32@    cmp dword [esi], 0xF000F000
+    jne test6_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test6_fail:
+
+    ; =========================================
+    ; Test 7: OR [mem], imm8
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xF000
+@IF_OP16@    or word [esi], 0x0F     ; [esi] = 0xF000 | 0x000F = 0xF00F
+@IF_OP16@    cmp word [esi], 0xF00F
+@IF_OP32@    mov dword [esi], 0xF0000000
+@IF_OP32@    or dword [esi], 0x0F    ; [esi] = 0xF0000000 | 0x0000000F = 0xF000000F
+@IF_OP32@    cmp dword [esi], 0xF000000F
+    jne test7_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test7_fail:
+
+    ; =========================================
+    ; Test 8: OR [mem], imm (full width)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xF000
+@IF_OP16@    or word [esi], 0x0F0F   ; [esi] = 0xF000 | 0x0F0F = 0xFF0F
+@IF_OP16@    cmp word [esi], 0xFF0F
+@IF_OP32@    mov dword [esi], 0xF0000000
+@IF_OP32@    or dword [esi], 0x0F0F0F0F ; [esi] = 0xFF0F0F0F
+@IF_OP32@    cmp dword [esi], 0xFF0F0F0F
+    jne test8_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test8_fail:
+
+    ; =========================================
+    ; Test 9: XOR [mem], imm8
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFFFF
+@IF_OP16@    xor word [esi], 0xFF    ; [esi] = 0xFFFF ^ 0x00FF = 0xFF00
+@IF_OP16@    cmp word [esi], 0xFF00
+@IF_OP32@    mov dword [esi], 0xFFFFFFFF
+@IF_OP32@    xor dword [esi], 0xFF   ; [esi] = 0xFFFFFFFF ^ 0x000000FF = 0xFFFFFF00
+@IF_OP32@    cmp dword [esi], 0xFFFFFF00
+    jne test9_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test9_fail:
+
+    ; =========================================
+    ; Test 10: XOR [mem], imm (full width)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xAAAA
+@IF_OP16@    xor word [esi], 0xFFFF  ; [esi] = 0xAAAA ^ 0xFFFF = 0x5555
+@IF_OP16@    cmp word [esi], 0x5555
+@IF_OP32@    mov dword [esi], 0xAAAAAAAA
+@IF_OP32@    xor dword [esi], 0xFFFFFFFF ; [esi] = 0x55555555
+@IF_OP32@    cmp dword [esi], 0x55555555
+    jne test10_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test10_fail:
+
+    ; =========================================
+    ; Test 11: CMP [mem], imm8 (equal)
+    ; =========================================
+@IF_OP16@    mov word [esi], 42
+@IF_OP16@    cmp word [esi], 42      ; 42 - 42 = 0, ZF=1
+@IF_OP32@    mov dword [esi], 42
+@IF_OP32@    cmp dword [esi], 42     ; 42 - 42 = 0, ZF=1
+    jnz test11_fail             ; ZF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test11_fail:
+
+    ; =========================================
+    ; Test 12: CMP [mem], imm (greater)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0x1234
+@IF_OP16@    cmp word [esi], 0x1000  ; 0x1234 - 0x1000 > 0, CF=0
+@IF_OP32@    mov dword [esi], 0x12345678
+@IF_OP32@    cmp dword [esi], 0x10000000 ; CF=0
+    jc test12_fail              ; CF should be clear
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test12_fail:
+
+    ; =========================================
+    ; Test 13: TEST [mem], imm (non-zero result)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFF00
+@IF_OP16@    test word [esi], 0xF000 ; 0xFF00 & 0xF000 = 0xF000, ZF=0
+@IF_OP32@    mov dword [esi], 0xFF00FF00
+@IF_OP32@    test dword [esi], 0xF000F000 ; ZF=0
+    jz test13_fail              ; ZF should be clear
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test13_fail:
+
+    ; =========================================
+    ; Test 14: TEST [mem], imm (zero result)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFF00
+@IF_OP16@    test word [esi], 0x00FF ; 0xFF00 & 0x00FF = 0, ZF=1
+@IF_OP32@    mov dword [esi], 0xFF00FF00
+@IF_OP32@    test dword [esi], 0x00FF00FF ; ZF=1
+    jnz test14_fail             ; ZF should be set
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test14_fail:
+
+    ; All tests complete
+    ; EAX/AX = 14 if all passed
+    hlt

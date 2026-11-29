@@ -1,0 +1,335 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: LOCK prefix validation (full instruction set)
+; Tests all LOCK-capable instructions with memory operands
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; LOCK prefix is valid ONLY with these instructions AND memory destination:
+;   ADD, ADC, AND, OR, SUB, SBB, XOR
+;   INC, DEC, NOT, NEG
+;   XCHG (mem, reg) - implicit LOCK
+;   BT, BTC, BTR, BTS (mem, reg/imm)
+;   CMPXCHG, CMPXCHG8B
+;   XADD
+;
+; Expected final state:
+;   EAX = test count
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF_OP16@    mov ax, 0               ; Test counter
+@IF_OP32@    mov eax, 0              ; Test counter
+    mov esi, 0x1000         ; Memory location for tests
+
+    ; =========================================
+    ; Test 1: LOCK ADD [mem], reg
+    ; =========================================
+@IF_OP16@    mov word [esi], 10
+@IF_OP16@    mov bx, 5
+@IF_OP16@    lock add [esi], bx      ; [esi] = 10 + 5 = 15
+@IF_OP16@    cmp word [esi], 15
+@IF_OP32@    mov dword [esi], 10
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    lock add [esi], ebx     ; [esi] = 10 + 5 = 15
+@IF_OP32@    cmp dword [esi], 15
+    jne test1_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test1_fail:
+
+    ; =========================================
+    ; Test 2: LOCK ADD [mem], imm
+    ; =========================================
+@IF_OP16@    mov word [esi], 20
+@IF_OP16@    lock add word [esi], 7   ; [esi] = 20 + 7 = 27
+@IF_OP16@    cmp word [esi], 27
+@IF_OP32@    mov dword [esi], 20
+@IF_OP32@    lock add dword [esi], 7  ; [esi] = 20 + 7 = 27
+@IF_OP32@    cmp dword [esi], 27
+    jne test2_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test2_fail:
+
+    ; =========================================
+    ; Test 3: LOCK ADC [mem], reg (with carry)
+    ; =========================================
+    stc                     ; Set carry flag
+@IF_OP16@    mov word [esi], 10
+@IF_OP16@    mov bx, 5
+@IF_OP16@    lock adc [esi], bx      ; [esi] = 10 + 5 + 1 = 16
+@IF_OP16@    cmp word [esi], 16
+@IF_OP32@    mov dword [esi], 10
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    lock adc [esi], ebx     ; [esi] = 10 + 5 + 1 = 16
+@IF_OP32@    cmp dword [esi], 16
+    jne test3_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test3_fail:
+
+    ; =========================================
+    ; Test 4: LOCK AND [mem], reg
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFF00
+@IF_OP16@    mov bx, 0x0FF0
+@IF_OP16@    lock and [esi], bx      ; 0xFF00 & 0x0FF0 = 0x0F00
+@IF_OP16@    cmp word [esi], 0x0F00
+@IF_OP32@    mov dword [esi], 0xFF00FF00
+@IF_OP32@    mov ebx, 0x0FF00FF0
+@IF_OP32@    lock and [esi], ebx
+@IF_OP32@    cmp dword [esi], 0x0F000F00
+    jne test4_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test4_fail:
+
+    ; =========================================
+    ; Test 5: LOCK OR [mem], reg
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xF000
+@IF_OP16@    mov bx, 0x000F
+@IF_OP16@    lock or [esi], bx       ; 0xF000 | 0x000F = 0xF00F
+@IF_OP16@    cmp word [esi], 0xF00F
+@IF_OP32@    mov dword [esi], 0xF0000000
+@IF_OP32@    mov ebx, 0x0000000F
+@IF_OP32@    lock or [esi], ebx
+@IF_OP32@    cmp dword [esi], 0xF000000F
+    jne test5_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test5_fail:
+
+    ; =========================================
+    ; Test 6: LOCK SUB [mem], reg
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    mov bx, 30
+@IF_OP16@    lock sub [esi], bx      ; 100 - 30 = 70
+@IF_OP16@    cmp word [esi], 70
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    mov ebx, 30
+@IF_OP32@    lock sub [esi], ebx
+@IF_OP32@    cmp dword [esi], 70
+    jne test6_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test6_fail:
+
+    ; =========================================
+    ; Test 7: LOCK SBB [mem], reg (with borrow)
+    ; =========================================
+    stc                     ; Set carry (borrow)
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    mov bx, 30
+@IF_OP16@    lock sbb [esi], bx      ; 100 - 30 - 1 = 69
+@IF_OP16@    cmp word [esi], 69
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    mov ebx, 30
+@IF_OP32@    lock sbb [esi], ebx
+@IF_OP32@    cmp dword [esi], 69
+    jne test7_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test7_fail:
+
+    ; =========================================
+    ; Test 8: LOCK XOR [mem], reg
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xAAAA
+@IF_OP16@    mov bx, 0xFFFF
+@IF_OP16@    lock xor [esi], bx      ; 0xAAAA ^ 0xFFFF = 0x5555
+@IF_OP16@    cmp word [esi], 0x5555
+@IF_OP32@    mov dword [esi], 0xAAAAAAAA
+@IF_OP32@    mov ebx, 0xFFFFFFFF
+@IF_OP32@    lock xor [esi], ebx
+@IF_OP32@    cmp dword [esi], 0x55555555
+    jne test8_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test8_fail:
+
+    ; =========================================
+    ; Test 9: LOCK INC [mem]
+    ; =========================================
+@IF_OP16@    mov word [esi], 99
+@IF_OP16@    lock inc word [esi]     ; 99 + 1 = 100
+@IF_OP16@    cmp word [esi], 100
+@IF_OP32@    mov dword [esi], 99
+@IF_OP32@    lock inc dword [esi]
+@IF_OP32@    cmp dword [esi], 100
+    jne test9_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test9_fail:
+
+    ; =========================================
+    ; Test 10: LOCK DEC [mem]
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    lock dec word [esi]     ; 100 - 1 = 99
+@IF_OP16@    cmp word [esi], 99
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    lock dec dword [esi]
+@IF_OP32@    cmp dword [esi], 99
+    jne test10_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test10_fail:
+
+    ; =========================================
+    ; Test 11: LOCK NOT [mem]
+    ; =========================================
+@IF_OP16@    mov word [esi], 0x5555
+@IF_OP16@    lock not word [esi]     ; ~0x5555 = 0xAAAA
+@IF_OP16@    cmp word [esi], 0xAAAA
+@IF_OP32@    mov dword [esi], 0x55555555
+@IF_OP32@    lock not dword [esi]
+@IF_OP32@    cmp dword [esi], 0xAAAAAAAA
+    jne test11_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test11_fail:
+
+    ; =========================================
+    ; Test 12: LOCK NEG [mem]
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    lock neg word [esi]     ; -100 = 0xFF9C
+@IF_OP16@    cmp word [esi], 0xFF9C
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    lock neg dword [esi]
+@IF_OP32@    cmp dword [esi], 0xFFFFFF9C
+    jne test12_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test12_fail:
+
+    ; =========================================
+    ; Test 13: LOCK XCHG [mem], reg (implicit LOCK, explicit also valid)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0x1234
+@IF_OP16@    mov bx, 0x5678
+@IF_OP16@    lock xchg [esi], bx     ; [esi] = 0x5678, BX = 0x1234
+@IF_OP16@    cmp word [esi], 0x5678
+@IF_OP16@    jne test13_fail
+@IF_OP16@    cmp bx, 0x1234
+@IF_OP32@    mov dword [esi], 0x12345678
+@IF_OP32@    mov ebx, 0xDEADBEEF
+@IF_OP32@    lock xchg [esi], ebx
+@IF_OP32@    cmp dword [esi], 0xDEADBEEF
+@IF_OP32@    jne test13_fail
+@IF_OP32@    cmp ebx, 0x12345678
+    jne test13_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test13_fail:
+
+    ; =========================================
+    ; Test 14: LOCK BTS [mem], reg (Bit Test and Set)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0x0000
+@IF_OP16@    mov bx, 5               ; Bit 5
+@IF_OP16@    lock bts [esi], bx      ; Set bit 5, return old value in CF
+@IF_OP16@    jc test14_fail          ; CF should be 0 (was clear)
+@IF_OP16@    cmp word [esi], 0x0020  ; Bit 5 now set
+@IF_OP32@    mov dword [esi], 0x00000000
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    lock bts [esi], ebx
+@IF_OP32@    jc test14_fail
+@IF_OP32@    cmp dword [esi], 0x00000020
+    jne test14_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test14_fail:
+
+    ; =========================================
+    ; Test 15: LOCK BTR [mem], reg (Bit Test and Reset)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0xFFFF
+@IF_OP16@    mov bx, 3               ; Bit 3
+@IF_OP16@    lock btr [esi], bx      ; Clear bit 3
+@IF_OP16@    jnc test15_fail         ; CF should be 1 (was set)
+@IF_OP16@    cmp word [esi], 0xFFF7  ; Bit 3 now clear
+@IF_OP32@    mov dword [esi], 0xFFFFFFFF
+@IF_OP32@    mov ebx, 3
+@IF_OP32@    lock btr [esi], ebx
+@IF_OP32@    jnc test15_fail
+@IF_OP32@    cmp dword [esi], 0xFFFFFFF7
+    jne test15_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test15_fail:
+
+    ; =========================================
+    ; Test 16: LOCK BTC [mem], reg (Bit Test and Complement)
+    ; =========================================
+@IF_OP16@    mov word [esi], 0x0000
+@IF_OP16@    mov bx, 7
+@IF_OP16@    lock btc [esi], bx      ; Toggle bit 7 (0->1)
+@IF_OP16@    jc test16_fail          ; CF = old bit = 0
+@IF_OP16@    cmp word [esi], 0x0080
+@IF_OP32@    mov dword [esi], 0x00000000
+@IF_OP32@    mov ebx, 7
+@IF_OP32@    lock btc [esi], ebx
+@IF_OP32@    jc test16_fail
+@IF_OP32@    cmp dword [esi], 0x00000080
+    jne test16_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test16_fail:
+
+    ; =========================================
+    ; Test 17: LOCK CMPXCHG [mem], reg (Compare and Exchange)
+    ; When EAX/AX == [mem]: [mem] = reg, ZF=1
+    ; When EAX/AX != [mem]: EAX/AX = [mem], ZF=0
+    ; =========================================
+    ; Test successful exchange
+@IF_OP16@    mov word [esi], 0x1234
+@IF_OP16@    mov ax, 0x1234          ; AX matches [esi]
+@IF_OP16@    mov bx, 0x5678          ; New value
+@IF_OP16@    push ax                 ; Save counter (it gets clobbered)
+@IF_OP16@    lock cmpxchg [esi], bx  ; [esi] = 0x5678 since AX matched
+@IF_OP16@    pop ax
+@IF_OP16@    jnz test17_fail         ; ZF should be set
+@IF_OP16@    cmp word [esi], 0x5678
+@IF_OP32@    mov dword [esi], 0x12345678
+@IF_OP32@    push eax
+@IF_OP32@    mov eax, 0x12345678
+@IF_OP32@    mov ebx, 0xDEADBEEF
+@IF_OP32@    lock cmpxchg [esi], ebx
+@IF_OP32@    pop eax
+@IF_OP32@    jnz test17_fail
+@IF_OP32@    cmp dword [esi], 0xDEADBEEF
+    jne test17_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test17_fail:
+
+    ; =========================================
+    ; Test 18: LOCK XADD [mem], reg (Exchange and Add)
+    ; [mem] = [mem] + reg, reg = old [mem]
+    ; =========================================
+@IF_OP16@    mov word [esi], 100
+@IF_OP16@    mov bx, 50
+@IF_OP16@    lock xadd [esi], bx     ; [esi] = 150, BX = 100
+@IF_OP16@    cmp word [esi], 150
+@IF_OP16@    jne test18_fail
+@IF_OP16@    cmp bx, 100
+@IF_OP32@    mov dword [esi], 100
+@IF_OP32@    mov ebx, 50
+@IF_OP32@    lock xadd [esi], ebx
+@IF_OP32@    cmp dword [esi], 150
+@IF_OP32@    jne test18_fail
+@IF_OP32@    cmp ebx, 100
+    jne test18_fail
+@IF_OP16@    add ax, 1
+@IF_OP32@    add eax, 1
+test18_fail:
+
+    ; All tests complete
+    ; EAX = 18 if all passed
+    hlt

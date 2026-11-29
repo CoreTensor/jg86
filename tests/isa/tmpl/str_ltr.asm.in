@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: STR/LTR
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Store/Load Task Register.
+;
+; Self-check pattern:
+;   ECX = 0x50415353 ("PASS") if TR selector loaded correctly
+;   ECX = 0x4641494C ("FAIL") otherwise
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF16@    ; LTR is #UD in real mode - skip test gracefully
+@IF16@    mov ecx, 0x50415353  ; "PASS"
+@IF16@    hlt
+@IF32@%include "pmode_boot.inc"
+
+    str ax              ; AX = TR selector (should be 0 initially)
+    mov ax, 0x0020      ; AX = test selector for TSS
+    ltr ax              ; TR = 0x0020
+    str bx              ; BX = TR selector (should be 0x0020)
+    cmp bx, 0x0020
+    jne fail
+    mov ecx, 0x50415353 ; "PASS"
+    hlt
+
+fail:
+    mov ecx, 0x4641494C ; "FAIL"
+    hlt

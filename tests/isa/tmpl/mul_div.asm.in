@@ -1,0 +1,138 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: MUL/IMUL/DIV/IDIV validation
+; Tests unsigned and signed multiply/divide operations
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; MUL: unsigned multiply, EDX:EAX = EAX * r/m32 (or DX:AX for 16-bit)
+; IMUL: signed multiply, various forms
+; DIV: unsigned divide, EAX = EDX:EAX / r/m32, EDX = remainder
+; IDIV: signed divide
+;
+; Expected final state:
+;   Tests complete, specific register values verified per test
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: MUL r/m (unsigned)
+    ; =========================================
+    ; 6 * 7 = 42
+@IF_OP16@    mov ax, 6
+@IF_OP16@    mov bx, 7
+@IF_OP16@    mul bx                  ; DX:AX = AX * BX = 42
+@IF_OP16@    ; AX = 42, DX = 0
+@IF_OP32@    mov eax, 6
+@IF_OP32@    mov ebx, 7
+@IF_OP32@    mul ebx                 ; EDX:EAX = EAX * EBX = 42
+@IF_OP32@    ; EAX = 42, EDX = 0
+
+    ; =========================================
+    ; Test 2: MUL with overflow into high part
+    ; =========================================
+@IF_OP16@    mov ax, 0x1000          ; 4096
+@IF_OP16@    mov bx, 0x100           ; 256
+@IF_OP16@    mul bx                  ; 4096 * 256 = 1048576 = 0x100000
+@IF_OP16@    ; DX:AX = 0x0010:0x0000
+@IF_OP32@    mov eax, 0x10000        ; 65536
+@IF_OP32@    mov ebx, 0x10000        ; 65536
+@IF_OP32@    mul ebx                 ; 65536 * 65536 = 0x100000000
+@IF_OP32@    ; EDX:EAX = 0x1:0x0
+
+    ; =========================================
+    ; Test 3: IMUL one-operand (signed)
+    ; =========================================
+@IF_OP16@    mov ax, -6              ; 0xFFFA
+@IF_OP16@    mov bx, 7
+@IF_OP16@    imul bx                 ; -6 * 7 = -42 = 0xFFD6
+@IF_OP16@    ; DX:AX = 0xFFFF:0xFFD6 (sign extended)
+@IF_OP32@    mov eax, -6
+@IF_OP32@    mov ebx, 7
+@IF_OP32@    imul ebx                ; -6 * 7 = -42
+@IF_OP32@    ; EDX:EAX = 0xFFFFFFFF:0xFFFFFFD6
+
+    ; =========================================
+    ; Test 4: IMUL two-operand r, r/m
+    ; =========================================
+@IF_OP16@    mov bx, 5
+@IF_OP16@    imul cx, bx, 3          ; CX = BX * 3 = 15
+@IF_OP32@    mov ebx, 5
+@IF_OP32@    imul ecx, ebx, 3        ; ECX = EBX * 3 = 15
+
+    ; =========================================
+    ; Test 5: IMUL three-operand r, r/m, imm
+    ; =========================================
+@IF_OP16@    mov bx, 10
+@IF_OP16@    imul cx, bx, -2         ; CX = 10 * -2 = -20
+@IF_OP32@    mov ebx, 10
+@IF_OP32@    imul ecx, ebx, -2       ; ECX = 10 * -2 = -20
+
+    ; =========================================
+    ; Test 6: DIV (unsigned divide)
+    ; =========================================
+    ; 42 / 6 = 7 remainder 0
+@IF_OP16@    mov dx, 0
+@IF_OP16@    mov ax, 42
+@IF_OP16@    mov bx, 6
+@IF_OP16@    div bx                  ; AX = 7, DX = 0
+@IF_OP32@    mov edx, 0
+@IF_OP32@    mov eax, 42
+@IF_OP32@    mov ebx, 6
+@IF_OP32@    div ebx                 ; EAX = 7, EDX = 0
+
+    ; =========================================
+    ; Test 7: DIV with remainder
+    ; =========================================
+    ; 47 / 6 = 7 remainder 5
+@IF_OP16@    mov dx, 0
+@IF_OP16@    mov ax, 47
+@IF_OP16@    mov bx, 6
+@IF_OP16@    div bx                  ; AX = 7, DX = 5
+@IF_OP32@    mov edx, 0
+@IF_OP32@    mov eax, 47
+@IF_OP32@    mov ebx, 6
+@IF_OP32@    div ebx                 ; EAX = 7, EDX = 5
+
+    ; =========================================
+    ; Test 8: IDIV (signed divide)
+    ; =========================================
+    ; -42 / 6 = -7 remainder 0
+@IF_OP16@    mov ax, -42             ; 0xFFD6
+@IF_OP16@    cwd                     ; Sign extend AX to DX:AX
+@IF_OP16@    mov bx, 6
+@IF_OP16@    idiv bx                 ; AX = -7, DX = 0
+@IF_OP32@    mov eax, -42
+@IF_OP32@    cdq                     ; Sign extend EAX to EDX:EAX
+@IF_OP32@    mov ebx, 6
+@IF_OP32@    idiv ebx                ; EAX = -7, EDX = 0
+
+    ; =========================================
+    ; Test 9: IDIV with remainder
+    ; =========================================
+    ; -47 / 6 = -7 remainder -5
+@IF_OP16@    mov ax, -47
+@IF_OP16@    cwd
+@IF_OP16@    mov bx, 6
+@IF_OP16@    idiv bx                 ; AX = -7, DX = -5
+@IF_OP32@    mov eax, -47
+@IF_OP32@    cdq
+@IF_OP32@    mov ebx, 6
+@IF_OP32@    idiv ebx                ; EAX = -7, EDX = -5
+
+    ; =========================================
+    ; Test 10: Large DIV
+    ; =========================================
+@IF_OP16@    mov dx, 0
+@IF_OP16@    mov ax, 0xFFFF          ; 65535
+@IF_OP16@    mov bx, 0x100           ; 256
+@IF_OP16@    div bx                  ; AX = 255, DX = 255
+@IF_OP32@    mov edx, 0
+@IF_OP32@    mov eax, 0xFFFFFFFF     ; 4294967295
+@IF_OP32@    mov ebx, 0x10000        ; 65536
+@IF_OP32@    div ebx                 ; EAX = 65535, EDX = 65535
+
+    ; All tests complete
+    hlt

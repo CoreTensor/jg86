@@ -1,0 +1,37 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: Fence Operations - LFENCE, MFENCE, SFENCE, CLFLUSH
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests that fence instructions execute without faulting.
+; LFENCE (0F AE E8), MFENCE (0F AE F0), SFENCE (0F AE F8)
+; CLFLUSH (0F AE /7 with memory operand) - 32-bit only
+;
+; Expected final state:
+;   ECX = 0x50415353 ("PASS")
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; LFENCE - load fence
+    db 0x0F, 0xAE, 0xE8           ; LFENCE
+
+    ; MFENCE - full memory fence
+    db 0x0F, 0xAE, 0xF0           ; MFENCE
+
+    ; SFENCE - store fence
+    db 0x0F, 0xAE, 0xF8           ; SFENCE
+
+    ; CLFLUSH - flush cache line (32-bit mode only, needs pmode addressing)
+@IF32@    db 0x0F, 0xAE, 0x3D          ; CLFLUSH [disp32] (mod=00,reg=7,rm=101)
+@IF32@    dd data_area
+
+    ; If we get here, all fence instructions executed without crashing
+    mov ecx, 0x50415353  ; "PASS"
+    hlt
+
+@IF32@    align 16
+data_area:
+    dd 0xDEADBEEF

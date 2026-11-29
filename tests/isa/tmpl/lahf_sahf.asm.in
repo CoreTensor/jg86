@@ -1,0 +1,99 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: LAHF/SAHF instructions
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; LAHF (9F): Load AH with FLAGS (SF:ZF:0:AF:0:PF:1:CF)
+; SAHF (9E): Store AH into FLAGS (SF, ZF, AF, PF, CF)
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+    ; =========================================
+    ; Test 1: LAHF after setting CF
+    ; =========================================
+    stc                     ; Set CF=1
+    lahf                    ; AH = flags byte
+    test ah, 0x01           ; Bit 0 = CF, should be set
+    jz fail
+
+    ; =========================================
+    ; Test 2: LAHF after clearing CF
+    ; =========================================
+    clc                     ; Clear CF=0
+    lahf
+    test ah, 0x01           ; CF bit should be clear
+    jnz fail
+
+    ; =========================================
+    ; Test 3: LAHF captures ZF
+    ; =========================================
+    xor al, al              ; Sets ZF=1
+    lahf
+    test ah, 0x40           ; Bit 6 = ZF, should be set
+    jz fail
+
+    ; =========================================
+    ; Test 4: LAHF captures SF
+    ; =========================================
+    mov al, 0x80
+    test al, al             ; Sets SF=1 (negative)
+    lahf
+    test ah, 0x80           ; Bit 7 = SF, should be set
+    jz fail
+
+    ; =========================================
+    ; Test 5: SAHF sets CF
+    ; =========================================
+    clc                     ; Start with CF=0
+    mov ah, 0x01            ; Set CF bit
+    sahf                    ; Load into flags
+    jnc fail                ; CF should be set
+
+    ; =========================================
+    ; Test 6: SAHF clears CF
+    ; =========================================
+    stc                     ; Start with CF=1
+    mov ah, 0x00            ; Clear CF bit
+    sahf
+    jc fail                 ; CF should be clear
+
+    ; =========================================
+    ; Test 7: SAHF sets ZF
+    ; =========================================
+    mov ah, 0x40            ; Set ZF bit
+    sahf
+    jnz fail                ; ZF should be set
+
+    ; =========================================
+    ; Test 8: SAHF sets SF
+    ; =========================================
+    mov ah, 0x80            ; Set SF bit
+    sahf
+    jns fail                ; SF should be set
+
+    ; =========================================
+    ; Test 9: Round-trip LAHF/SAHF preserves flags
+    ; =========================================
+    stc                     ; CF=1
+    lahf                    ; Capture flags
+    clc                     ; CF=0
+    sahf                    ; Restore flags
+    jnc fail                ; CF should be 1 again
+
+    ; =========================================
+    ; Test 10: SAHF with PF
+    ; =========================================
+    mov ah, 0x04            ; Set PF bit (bit 2)
+    sahf
+    jnp fail                ; PF should be set
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt

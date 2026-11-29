@@ -1,0 +1,127 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: LDS/LES/LFS/LGS/LSS instructions
+; Template: opsize-variant (generates 16/, 16-32/, 32/, 32-16/)
+;
+; These load a far pointer (segment:offset) from memory
+; LDS: Load DS:reg from memory
+; LES: Load ES:reg from memory
+; LFS: Load FS:reg from memory (386+)
+; LGS: Load GS:reg from memory (386+)
+; LSS: Load SS:reg from memory
+;
+; Note: In protected mode, these load segment descriptors
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Set up SP for potential stack operations
+@IF16@    mov sp, 0x1000
+
+    ; =========================================
+    ; Set up far pointer in memory
+    ; Format: offset (word/dword), then segment (word)
+    ; =========================================
+@IF_OP16@    mov word [0x2000], 0x1234   ; Offset
+@IF_OP16@    mov word [0x2002], 0x0010   ; Segment selector
+@IF_OP32@    mov dword [0x2000], 0x12345678  ; Offset
+@IF_OP32@    mov word [0x2004], 0x0010   ; Segment selector
+
+    ; =========================================
+    ; Test 1: LES - Load ES:reg
+    ; Note: In protected mode, selector must be valid
+    ; For testing, we use current DS value
+    ; =========================================
+@IF16@    push ds
+@IF16@    pop word [0x2102]       ; Store current DS as segment
+@IF16@    mov word [0x2100], 0x5678   ; Offset
+@IF16@    les bx, [0x2100]        ; BX = 0x5678, ES = DS
+@IF16@    cmp bx, 0x5678
+@IF32@    ; In 32-bit PM, we need valid selectors
+@IF32@    ; Use data segment selector
+@IF32@    mov word [0x2104], ds   ; Use current DS selector
+@IF32@    mov dword [0x2100], 0x56789ABC  ; Offset
+@IF32@    les ebx, [0x2100]       ; EBX = 0x56789ABC, ES = DS
+@IF32@    cmp ebx, 0x56789ABC
+    jne near fail
+
+    ; =========================================
+    ; Test 2: LDS - Load DS:reg
+    ; =========================================
+@IF16@    ; Save current DS
+@IF16@    push ds
+@IF16@    mov word [0x2202], ds   ; Segment = current DS
+@IF16@    mov word [0x2200], 0xABCD   ; Offset
+@IF16@    lds si, [0x2200]        ; SI = 0xABCD, DS = same
+@IF16@    cmp si, 0xABCD
+@IF16@    ; Restore DS
+@IF16@    pop ds
+@IF32@    mov word [0x2204], ds   ; Segment = current DS
+@IF32@    mov dword [0x2200], 0xABCDEF01  ; Offset
+@IF32@    push ds                 ; Save DS
+@IF32@    lds esi, [0x2200]       ; ESI = 0xABCDEF01, DS = data sel
+@IF32@    cmp esi, 0xABCDEF01
+@IF32@    pop ds                  ; Restore DS
+    jne near fail
+
+    ; =========================================
+    ; Test 3: LFS - Load FS:reg (386+)
+    ; =========================================
+@IF16@    mov word [0x2302], ds   ; Use DS selector
+@IF16@    mov word [0x2300], 0x1111
+@IF16@    lfs di, [0x2300]        ; DI = 0x1111, FS loaded
+@IF16@    cmp di, 0x1111
+@IF32@    mov word [0x2304], ds
+@IF32@    mov dword [0x2300], 0x11112222
+@IF32@    lfs edi, [0x2300]       ; EDI = 0x11112222, FS loaded
+@IF32@    cmp edi, 0x11112222
+    jne near fail
+
+    ; =========================================
+    ; Test 4: LGS - Load GS:reg (386+)
+    ; =========================================
+@IF16@    mov word [0x2402], ds
+@IF16@    mov word [0x2400], 0x2222
+@IF16@    lgs ax, [0x2400]        ; AX = 0x2222, GS loaded
+@IF16@    cmp ax, 0x2222
+@IF32@    mov word [0x2404], ds
+@IF32@    mov dword [0x2400], 0x22223333
+@IF32@    lgs eax, [0x2400]       ; EAX = 0x22223333, GS loaded
+@IF32@    cmp eax, 0x22223333
+    jne near fail
+
+    ; =========================================
+    ; Test 5: LSS - Load SS:reg
+    ; Note: LSS inhibits interrupts for next instruction
+    ; =========================================
+@IF16@    ; LSS with same SS value (safe)
+@IF16@    mov word [0x2502], ss   ; Current SS
+@IF16@    mov word [0x2500], sp   ; Current SP
+@IF16@    lss sp, [0x2500]        ; Load SS:SP with same values
+@IF32@    mov word [0x2504], ss
+@IF32@    mov dword [0x2500], esp
+@IF32@    lss esp, [0x2500]       ; Load SS:ESP with same values
+    ; If we get here, LSS worked
+
+    ; =========================================
+    ; Test 6: LES with different registers
+    ; =========================================
+@IF16@    mov word [0x2602], ds
+@IF16@    mov word [0x2600], 0x3333
+@IF16@    les cx, [0x2600]
+@IF16@    cmp cx, 0x3333
+@IF32@    mov word [0x2604], ds
+@IF32@    mov dword [0x2600], 0x33334444
+@IF32@    les ecx, [0x2600]
+@IF32@    cmp ecx, 0x33334444
+    jne near fail
+
+    ; All tests passed
+    hlt
+
+fail:
+@IF_OP16@    mov ax, 0xDEAD
+@IF_OP32@    mov eax, 0xDEAD
+    hlt

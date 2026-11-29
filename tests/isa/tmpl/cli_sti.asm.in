@@ -1,0 +1,157 @@
+; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
+; SPDX-License-Identifier: CERN-OHL-S-2.0
+;
+; G6 CPU Test: CLI/STI, CLD/STD, PUSHF/POPF operations
+; Template: opsize-invariant (generates 16/, 32/ only)
+;
+; Tests flag manipulation instructions.
+; Uses default operand size for PUSHF/POPF.
+;
+@IF16@BITS 16
+@IF16@ORG 0
+@IF32@%include "pmode_boot.inc"
+
+@IF16@    ; Initialize SP to point to top of stack area
+@IF16@    mov sp, 0x1000          ; Stack at 0x1000
+
+    ; =========================================
+    ; Test 1: CLI - Clear Interrupt Flag
+    ; =========================================
+    ; First set IF using STI, then clear with CLI
+    sti                     ; Set IF
+    cli                     ; Clear IF
+
+    ; Use PUSHF/POP to read FLAGS and check IF is clear
+@IF16@    pushf                   ; 16-bit push
+@IF16@    pop ax                  ; 16-bit pop - AX = FLAGS
+@IF16@    test ax, 0x0200         ; Check IF (bit 9)
+@IF32@    pushfd                  ; 32-bit push
+@IF32@    pop eax                 ; 32-bit pop - EAX = EFLAGS
+@IF32@    test eax, 0x0200        ; Check IF (bit 9)
+    jnz fail                ; IF should be clear (0)
+
+    ; =========================================
+    ; Test 2: STI - Set Interrupt Flag
+    ; =========================================
+    sti                     ; Set IF
+
+    ; Use PUSHF/POP to read FLAGS and check IF is set
+@IF16@    pushf
+@IF16@    pop ax                  ; AX = FLAGS
+@IF16@    test ax, 0x0200         ; Check IF (bit 9)
+@IF32@    pushfd
+@IF32@    pop eax                 ; EAX = EFLAGS
+@IF32@    test eax, 0x0200        ; Check IF (bit 9)
+    jz fail                 ; IF should be set (1)
+
+    ; =========================================
+    ; Test 3: CLD - Clear Direction Flag
+    ; =========================================
+    std                     ; First set DF
+    cld                     ; Clear DF
+
+    ; Use PUSHF/POP to read FLAGS and check DF is clear
+@IF16@    pushf
+@IF16@    pop ax                  ; AX = FLAGS
+@IF16@    test ax, 0x0400         ; Check DF (bit 10)
+@IF32@    pushfd
+@IF32@    pop eax                 ; EAX = EFLAGS
+@IF32@    test eax, 0x0400        ; Check DF (bit 10)
+    jnz fail                ; DF should be clear (0)
+
+    ; =========================================
+    ; Test 4: STD - Set Direction Flag
+    ; =========================================
+    std                     ; Set DF
+
+    ; Use PUSHF/POP to read FLAGS and check DF is set
+@IF16@    pushf
+@IF16@    pop ax                  ; AX = FLAGS
+@IF16@    test ax, 0x0400         ; Check DF (bit 10)
+@IF32@    pushfd
+@IF32@    pop eax                 ; EAX = EFLAGS
+@IF32@    test eax, 0x0400        ; Check DF (bit 10)
+    jz fail                 ; DF should be set (1)
+
+    ; =========================================
+    ; Test 5: PUSHF/POPF - preserve flags through stack
+    ; =========================================
+    ; Clear both IF and DF
+    cli
+    cld
+
+    ; Set ZF by doing a zero comparison
+@IF16@    xor ax, ax              ; Sets ZF=1
+@IF32@    xor eax, eax            ; Sets ZF=1
+
+    ; Save flags
+@IF16@    pushf
+@IF32@    pushfd
+
+    ; Modify flags by doing another operation
+@IF16@    mov ax, 1
+@IF16@    cmp ax, 2               ; This clears ZF
+@IF32@    mov eax, 1
+@IF32@    cmp eax, 2              ; This clears ZF
+
+    ; Restore original flags
+@IF16@    popf
+@IF32@    popfd
+
+    ; Check ZF is restored
+    jnz fail                ; ZF should be set (from before PUSHF)
+
+    ; =========================================
+    ; Test 6: PUSHF/POPF with IF and DF
+    ; =========================================
+    ; Set specific flags
+    sti                     ; IF=1
+    std                     ; DF=1
+
+    ; Save flags
+@IF16@    pushf
+@IF16@    pop bx                  ; Save in BX
+@IF32@    pushfd
+@IF32@    pop ebx                 ; Save in EBX
+
+    ; Clear flags
+    cli                     ; IF=0
+    cld                     ; DF=0
+
+    ; Verify cleared
+@IF16@    pushf
+@IF16@    pop ax
+@IF16@    test ax, 0x0600         ; Check IF and DF
+@IF32@    pushfd
+@IF32@    pop eax
+@IF32@    test eax, 0x0600        ; Check IF and DF
+    jnz fail                ; Both should be 0
+
+    ; Restore flags from saved value
+@IF16@    push bx
+@IF16@    popf
+@IF32@    push ebx
+@IF32@    popfd
+
+    ; Verify restored
+@IF16@    pushf
+@IF16@    pop ax
+@IF16@    and ax, 0x0600          ; Mask IF and DF
+@IF16@    cmp ax, 0x0600          ; Both should be 1
+@IF32@    pushfd
+@IF32@    pop eax
+@IF32@    and eax, 0x0600         ; Mask IF and DF
+@IF32@    cmp eax, 0x0600         ; Both should be 1
+    jne fail
+
+    ; =========================================
+    ; All tests passed
+    ; =========================================
+    cld                     ; Clean up: clear DF
+    hlt
+
+fail:
+    cld                     ; Clean up: clear DF
+@IF16@    mov ax, 0xDEAD
+@IF32@    mov eax, 0xDEAD
+    hlt
