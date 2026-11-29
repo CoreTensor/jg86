@@ -14,7 +14,7 @@ microcode from a Python microassembler. The fetch/decode front end feeds the
 legacy microcoded executor or the µop backend (queue, sequencer, pipeline
 with hazard/bypass logic).
 
-Detailed inventory: [docs/architecture.md](docs/architecture.md).
+Design: [DESIGN.md](DESIGN.md).
 
 ## Blocks (`rtl/`)
 

@@ -8,7 +8,7 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
 ## Project Overview
 
 jg86: i686-compatible CPU (microcoded, x87 FPU, MMU, caches, AXI4). See
-README.md and docs/architecture.md.
+README.md and DESIGN.md.
 
 **Language constraint:** VHDL-2008 only. No Verilog, SystemVerilog, or Migen
 (Verilog only for the ECP5 PLL wrapper).
