@@ -50,6 +50,8 @@ FFs, BRAMs, the bitstream path and its SHA256.
 
 ## Policies
 
+- Known bugs are listed in BUGS.md. Record a bug you find but do not fix
+  there; the commit that fixes a bug deletes its entry.
 - If the test is correct, fix the RTL.
 - Never commit code that breaks `make fast`; run `make check` before committing.
 - Edit `rtl/isadata.toml` / `tools/fpu_ucode`, never the generated ROM VHDL.
