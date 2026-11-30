@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-// SPDX-License-Identifier: CERN-OHL-S-2.0
+// SPDX-License-Identifier: CERN-OHL-P-2.0
 //
 // jg86 (i686) ECP5 PLL wrapper — Yosys synthesis glue only (not RTL source)
 // GHDL's synthesis plugin crashes on ECP5 PLL hard macros, so the

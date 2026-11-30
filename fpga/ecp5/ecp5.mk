@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-# SPDX-License-Identifier: CERN-OHL-S-2.0
+# SPDX-License-Identifier: CERN-OHL-P-2.0
 #
 # jg86 FPGA targets for the Lattice ECP5-5G Evaluation Board.
 # Extracted from g6 boards/ecp5/Makefile.inc.  Shared board files

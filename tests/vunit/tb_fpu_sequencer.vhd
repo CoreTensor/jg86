@@ -1,5 +1,5 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
--- SPDX-License-Identifier: CERN-OHL-S-2.0
+-- SPDX-License-Identifier: CERN-OHL-P-2.0
 --
 -- Testbench for FPU Microsequencer
 -- Tests basic micro-programs

@@ -1,5 +1,5 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-; SPDX-License-Identifier: CERN-OHL-S-2.0
+; SPDX-License-Identifier: CERN-OHL-P-2.0
 ;
 ; jg86 CPU Test: MUL/IMUL/DIV/IDIV validation
 ; Tests unsigned and signed multiply/divide operations

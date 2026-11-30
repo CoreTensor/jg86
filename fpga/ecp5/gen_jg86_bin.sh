@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-# SPDX-License-Identifier: CERN-OHL-S-2.0
+# SPDX-License-Identifier: CERN-OHL-P-2.0
 #
 # Build jg86 (i686) test program for BRAM boot
 # Output: raw binary suitable for gen_boot_rom_synth.py

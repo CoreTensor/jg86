@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-# SPDX-License-Identifier: CERN-OHL-S-2.0
+# SPDX-License-Identifier: CERN-OHL-P-2.0
 #
 """
 QEMU Runner for jg86 CPU Difftest

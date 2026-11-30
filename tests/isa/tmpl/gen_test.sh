@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-# SPDX-License-Identifier: CERN-OHL-S-2.0
+# SPDX-License-Identifier: CERN-OHL-P-2.0
 #
 # Generate 16-bit and 32-bit test variants from a template
 # Usage: gen_test.sh template.asm.in

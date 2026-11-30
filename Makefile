@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-# SPDX-License-Identifier: CERN-OHL-S-2.0
+# SPDX-License-Identifier: CERN-OHL-P-2.0
 #
 # jg86 — i686-compatible CPU (microcoded, x87 FPU, MMU).  See README.md.
 # Project rules: jg86.mk; shared rules: rtl-build/mk.

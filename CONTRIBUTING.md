@@ -1,6 +1,6 @@
 <!--
 SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-SPDX-License-Identifier: CERN-OHL-S-2.0
+SPDX-License-Identifier: CERN-OHL-P-2.0
 -->
 
 # Contributing to jg86
@@ -28,7 +28,7 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
    (`git commit -s`, see below).
 
 New files carry the SPDX header used throughout the repository
-(copyright CoreTensor Inc., license CERN-OHL-S-2.0).
+(copyright CoreTensor Inc., license CERN-OHL-P-2.0).
 
 ## Contribution terms
 
@@ -38,8 +38,5 @@ for your contribution: that you wrote it, or otherwise have the right to
 submit it under this repository's license. Pull requests containing
 commits without a sign-off are not merged.
 
-This repository is licensed under CERN-OHL-S-2.0, and CoreTensor Inc. also
-offers it under alternative commercial terms. A contributor license
-agreement may be required for substantive contributions in the future.
-Until then, contributions are accepted under the DCO and licensed under
-CERN-OHL-S-2.0.
+This repository is licensed under CERN-OHL-P-2.0. Contributions are licensed
+under the same terms.
