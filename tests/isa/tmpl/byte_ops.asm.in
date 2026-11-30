@@ -1,5 +1,5 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-; SPDX-License-Identifier: CERN-OHL-S-2.0
+; SPDX-License-Identifier: CERN-OHL-P-2.0
 ;
 ; jg86 CPU Test: 8-bit (byte) operations
 ; Tests MOV r8, imm8 and MOV r8, r/m8

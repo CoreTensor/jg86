@@ -1,6 +1,6 @@
 <!--
 SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-SPDX-License-Identifier: CERN-OHL-S-2.0
+SPDX-License-Identifier: CERN-OHL-P-2.0
 -->
 
 # CLAUDE.md
@@ -65,4 +65,4 @@ FFs, BRAMs, the bitstream path and its SHA256.
 4. `make check`
 
 New files carry the SPDX header (copyright CoreTensor Inc., license
-CERN-OHL-S-2.0).
+CERN-OHL-P-2.0).

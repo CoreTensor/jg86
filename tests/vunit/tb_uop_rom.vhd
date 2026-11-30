@@ -1,5 +1,5 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
--- SPDX-License-Identifier: CERN-OHL-S-2.0
+-- SPDX-License-Identifier: CERN-OHL-P-2.0
 --
 -- VHDL-2008
 -- Tests: uop_rom string ops + INS/OUTS entries

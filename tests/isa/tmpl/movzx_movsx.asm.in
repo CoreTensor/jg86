@@ -1,5 +1,5 @@
 ; SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-; SPDX-License-Identifier: CERN-OHL-S-2.0
+; SPDX-License-Identifier: CERN-OHL-P-2.0
 ;
 ; jg86 CPU Test: MOVZX/MOVSX (zero/sign extension)
 ; Tests 0F B6 MOVZX r32, r/m8 and 0F BE MOVSX r32, r/m8

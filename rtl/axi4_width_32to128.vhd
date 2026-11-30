@@ -1,5 +1,5 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
--- SPDX-License-Identifier: CERN-OHL-S-2.0
+-- SPDX-License-Identifier: CERN-OHL-P-2.0
 --
 -- jg86 AXI4 Width Converter (32-bit → 128-bit)
 -- VHDL-2008

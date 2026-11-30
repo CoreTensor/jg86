@@ -1,6 +1,6 @@
 <!--
 SPDX-FileCopyrightText: 2026 CoreTensor Inc.
-SPDX-License-Identifier: CERN-OHL-S-2.0
+SPDX-License-Identifier: CERN-OHL-P-2.0
 -->
 
 # jg86
@@ -90,17 +90,14 @@ Docker image provides).
 
 Copyright 2026 CoreTensor Inc.
 
-This source describes Open Hardware and is licensed under the CERN-OHL-S v2
-(CERN Open Hardware Licence Version 2 - Strongly Reciprocal). You may
-redistribute and modify this source and make products using it under the
-terms of the CERN-OHL-S v2 (https://cern.ch/cern-ohl). This source is
+This source describes Open Hardware and is licensed under the CERN-OHL-P v2
+(CERN Open Hardware Licence Version 2 - Permissive). You may redistribute
+and modify this documentation and make products using it under the terms of
+the CERN-OHL-P v2 (https://cern.ch/cern-ohl). This documentation is
 distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING OF
 MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A PARTICULAR PURPOSE.
-Please see the CERN-OHL-S v2 for applicable conditions.
+Please see the CERN-OHL-P v2 for applicable conditions.
 
 Source location: https://github.com/CoreTensor/jg86
-
-CoreTensor Inc. also offers alternative commercial licensing for
-proprietary integration.
 
 See [LICENSE](LICENSE).

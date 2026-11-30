@@ -1,5 +1,5 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
--- SPDX-License-Identifier: CERN-OHL-S-2.0
+-- SPDX-License-Identifier: CERN-OHL-P-2.0
 --
 -- Testbench for FPU Execution State Machine (fpu_pipe)
 -- Tests major FSM paths: arithmetic, memory load/store, FXCH, constant load
